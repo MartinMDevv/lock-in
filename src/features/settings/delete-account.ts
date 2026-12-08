@@ -3,14 +3,6 @@ import { supabase } from '@/lib/supabase'
 import { signOutAndForget } from '@/features/auth/sign-out'
 import { useUserId } from './profile'
 
-/** Lo que hay que escribir para confirmar (D30). En mayúsculas, como lo muestra la pantalla. */
-export const CONFIRM_WORD = 'BORRAR'
-
-/** Si lo escrito confirma el borrado. Se perdonan espacios y minúsculas: lo que cuenta es la intención. */
-export function confirmsDeletion(text: string): boolean {
-  return text.trim().toUpperCase() === CONFIRM_WORD
-}
-
 /**
  * Borra la cuenta de quien tiene la sesión y todo lo que cuelga de ella
  * (migración 11, `delete_my_account`). La base decide a quién borrar con el

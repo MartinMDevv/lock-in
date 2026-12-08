@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { confirmsDeletion } from './delete-account'
+import { confirmsDeletion } from './delete-confirm'
 
 describe('confirmsDeletion', () => {
   it('acepta BORRAR aunque venga en minúsculas o con espacios', () => {

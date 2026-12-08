@@ -5,7 +5,8 @@ import { Field, Input } from '@/components/ui/Field'
 import { useMediaQuery } from '@/lib/media'
 import { useOnline } from '@/lib/online'
 import { useAuth } from '@/features/auth/auth-context'
-import { CONFIRM_WORD, confirmsDeletion, useDeleteAccount } from './delete-account'
+import { useDeleteAccount } from './delete-account'
+import { CONFIRM_WORD, confirmsDeletion } from './delete-confirm'
 import { SettingsFrame } from './SettingsFrame'
 
 /** Lo que se pierde, dicho por área: la persona tiene que saber qué está borrando. */
