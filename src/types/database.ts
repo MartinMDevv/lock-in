@@ -220,6 +220,34 @@ export type Database = {
         }
         Relationships: []
       }
+      mcp_grants: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          level: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          level?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          level?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       movements: {
         Row: {
           amount_minor: number
@@ -842,6 +870,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      mcp_allows: { Args: { action: string }; Returns: boolean }
     }
     Enums: {
       cap_period: "month" | "none"
