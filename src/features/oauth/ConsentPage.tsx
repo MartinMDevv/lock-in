@@ -1,0 +1,156 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import { leaveTo } from '@/lib/leave'
+import { useAuth } from '@/features/auth/auth-context'
+import { Button } from '@/components/ui/Button'
+import { LogoMark } from '@/components/ui/LogoMark'
+
+/** Lo que piden los permisos de OIDC, en palabras. Supabase no deja inventar otros. */
+const SCOPES: Record<string, string> = {
+  openid: 'Saber que eres tú',
+  email: 'Ver tu correo',
+  profile: 'Ver tu nombre',
+  phone: 'Ver tu teléfono',
+}
+
+/** Lo que una IA conectada puede hacer, según las herramientas del MCP (D39, `docs/MCP.md`). */
+const PODRA = [
+  'Leer tu día, tus sobres, tus tareas, tu horario y tu progreso en el gimnasio',
+  'Anotar gastos, tareas y sesiones de gimnasio',
+]
+
+/**
+ * La pantalla de permiso del servidor MCP (D39, paso M2 de `docs/MCP.md`).
+ *
+ * Supabase Auth manda acá con `?authorization_id=…` cuando una IA pide
+ * entrar a la cuenta. La pantalla la pone Lock In: muestra quién pide y qué
+ * podrá hacer, y la persona permite o no. Nada entra sin este «Permitir».
+ *
+ * Va fuera de la cáscara de la app: es una decisión, no un área.
+ */
+export function ConsentPage() {
+  const [params] = useSearchParams()
+  const id = params.get('authorization_id')
+  const { session } = useAuth()
+  const [decidiendo, setDecidiendo] = useState<'approve' | 'deny' | null>(null)
+  const [fallo, setFallo] = useState(false)
+
+  const detalle = useQuery({
+    queryKey: ['oauth-authorization', id],
+    enabled: id !== null,
+    // Cada autorización se lee una vez: no tiene sentido guardarla ni reintentarla sola.
+    gcTime: 0,
+    retry: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id ?? '')
+      if (error) throw error
+      // Si ya había dado permiso antes, Supabase devuelve directo a dónde volver.
+      if (!('authorization_id' in data)) {
+        leaveTo(data.redirect_url)
+        return null
+      }
+      return data
+    },
+  })
+
+  async function decidir(decision: 'approve' | 'deny') {
+    if (!id) return
+    setDecidiendo(decision)
+    setFallo(false)
+    const { data, error } =
+      decision === 'approve'
+        ? await supabase.auth.oauth.approveAuthorization(id)
+        : await supabase.auth.oauth.denyAuthorization(id)
+    if (error) {
+      setDecidiendo(null)
+      setFallo(true)
+      return
+    }
+    // Vuelve a la IA con el código (o con el «no»): la pantalla termina acá.
+    leaveTo(data.redirect_url)
+  }
+
+  const d = detalle.data
+  let host = ''
+  try {
+    host = d ? new URL(d.redirect_uri).host : ''
+  } catch {
+    host = d?.redirect_uri ?? ''
+  }
+
+  return (
+    <main className="grid min-h-dvh place-items-center p-6">
+      <div className="flex w-full max-w-sm flex-col gap-5">
+        <LogoMark className="size-10" />
+
+        {id === null && (
+          <p role="alert" className="text-body-sm text-danger">
+            Falta el pedido de autorización. Vuelve a conectar Lock In desde tu IA.
+          </p>
+        )}
+
+        {id !== null && detalle.isPending && <p className="text-body-sm text-ink-muted">Cargando…</p>}
+
+        {detalle.isError && (
+          <p role="alert" className="text-body-sm text-danger">
+            Este pedido ya no vale (vencen a los pocos minutos) o no existe. Vuelve a conectar Lock In desde tu IA.
+          </p>
+        )}
+
+        {d && (
+          <>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-title font-semibold">
+                ¿Dejar que {d.client.name || 'esta aplicación'} use tu Lock In?
+              </h1>
+              <p className="text-body-sm text-ink-muted">
+                Entraría con tu cuenta <span className="break-all text-ink">{session?.user.email}</span>. Después de
+                permitir, vuelve a <span className="text-ink">{host}</span>.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-surface p-4">
+              <p className="mb-2 text-body-sm font-medium">Podrá</p>
+              <ul className="list-disc space-y-1 pl-5 text-body-sm text-ink-muted">
+                {PODRA.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+                {d.scope
+                  .split(' ')
+                  .filter((s) => s in SCOPES)
+                  .map((s) => (
+                    <li key={s}>{SCOPES[s]}</li>
+                  ))}
+              </ul>
+            </div>
+            <p className="text-caption text-ink-faint">
+              Solo ve lo tuyo: la base no le deja ver ni tocar los datos de otras personas. Las herramientas de Lock In
+              para la IA no editan ni borran.
+            </p>
+
+            {fallo && (
+              <p role="alert" className="text-body-sm text-danger">
+                No se pudo guardar tu respuesta. Revisa la conexión y vuelve a intentarlo.
+              </p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="flex-1" onClick={() => void decidir('deny')} disabled={decidiendo !== null}>
+                {decidiendo === 'deny' ? 'Volviendo…' : 'No permitir'}
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                onClick={() => void decidir('approve')}
+                disabled={decidiendo !== null}
+              >
+                {decidiendo === 'approve' ? 'Permitiendo…' : 'Permitir'}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  )
+}

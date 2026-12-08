@@ -1,5 +1,7 @@
+import { useEffect } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router'
+import { takeReturn } from '@/lib/after-login'
 import { AppShell } from '@/components/layout/AppShell'
 import { Toaster } from '@/components/ui/Toaster'
 import { UpdatePrompt } from '@/components/layout/UpdatePrompt'
@@ -21,6 +23,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ArchivedPage } from '@/features/settings/ArchivedPage'
 import { ExportPage } from '@/features/settings/ExportPage'
 import { DeleteAccountPage } from '@/features/settings/DeleteAccountPage'
+import { ConsentPage } from '@/features/oauth/ConsentPage'
 
 const queryClient = createQueryClient()
 
@@ -47,29 +50,47 @@ function Rutas() {
   if (!session) return <LoginPage />
 
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<TodayPage />} />
-        <Route path="schedule" element={<SchedulePage />} />
-        <Route path="tasks" element={<TasksPage />} />
-        <Route path="gym" element={<GymPage />} />
-        <Route path="gym/session/:workoutId" element={<WorkoutPage />} />
-        <Route path="gym/session/:workoutId/summary" element={<WorkoutSummary />} />
-        <Route path="gym/routines" element={<RoutinesPage />} />
-        <Route path="gym/history" element={<HistoryPage />} />
-        <Route path="gym/history/:workoutId" element={<SessionDetailPage />} />
-        <Route path="gym/progress" element={<ProgressPage />} />
-        <Route path="money" element={<MoneyPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="settings/archived" element={<ArchivedPage />} />
-        <Route path="settings/export" element={<ExportPage />} />
-        <Route path="settings/delete-account" element={<DeleteAccountPage />} />
-        {/* Cualquier otra cosa vuelve a Hoy: con tan pocas rutas fijas, una
-            pantalla de "no encontrado" sería más ruido que ayuda. */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <>
+      <VolverTrasLogin />
+      <Routes>
+        {/* La pantalla de permiso del MCP (D39) va sin la cáscara: es una decisión, no un área. */}
+        <Route path="oauth/consent" element={<ConsentPage />} />
+        <Route element={<AppShell />}>
+          <Route index element={<TodayPage />} />
+          <Route path="schedule" element={<SchedulePage />} />
+          <Route path="tasks" element={<TasksPage />} />
+          <Route path="gym" element={<GymPage />} />
+          <Route path="gym/session/:workoutId" element={<WorkoutPage />} />
+          <Route path="gym/session/:workoutId/summary" element={<WorkoutSummary />} />
+          <Route path="gym/routines" element={<RoutinesPage />} />
+          <Route path="gym/history" element={<HistoryPage />} />
+          <Route path="gym/history/:workoutId" element={<SessionDetailPage />} />
+          <Route path="gym/progress" element={<ProgressPage />} />
+          <Route path="money" element={<MoneyPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="settings/archived" element={<ArchivedPage />} />
+          <Route path="settings/export" element={<ExportPage />} />
+          <Route path="settings/delete-account" element={<DeleteAccountPage />} />
+          {/* Cualquier otra cosa vuelve a Hoy: con tan pocas rutas fijas, una
+              pantalla de "no encontrado" sería más ruido que ayuda. */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </>
   )
+}
+
+/**
+ * Si antes de ir a Google se anotó una pantalla que necesitaba la sesión (la
+ * de permiso del MCP), al volver se va a ella una vez (`lib/after-login.ts`).
+ */
+function VolverTrasLogin() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const ruta = takeReturn()
+    if (ruta) void navigate(ruta, { replace: true })
+  }, [navigate])
+  return null
 }
 
 export function App() {

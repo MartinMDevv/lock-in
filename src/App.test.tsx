@@ -103,6 +103,22 @@ vi.mock('@/lib/supabase', () => ({
       }),
       signOut: () => Promise.resolve({ error: null }),
       signInWithOAuth,
+      oauth: {
+        getAuthorizationDetails: (id: string) =>
+          Promise.resolve({
+            data: {
+              authorization_id: id,
+              redirect_uri: 'https://ia.ejemplo.com/callback',
+              client: { id: 'c1', name: 'Claude', uri: '', logo_uri: '' },
+              user: { id: 'usuario-1', email: 'persona@ejemplo.com' },
+              scope: 'email',
+            },
+            error: null,
+          }),
+        approveAuthorization: (id: string) =>
+          Promise.resolve({ data: { redirect_url: `https://ia.ejemplo.com/callback?code=${id}` }, error: null }),
+        denyAuthorization: () => Promise.resolve({ data: { redirect_url: 'https://ia.ejemplo.com/callback?error=access_denied' }, error: null }),
+      },
     },
     from: consultaSimulada,
     rpc: (nombre: string) => {
@@ -111,6 +127,10 @@ vi.mock('@/lib/supabase', () => ({
     },
   },
 }))
+
+// Salir hacia la IA tras el permiso del MCP: se anota a dónde.
+let salidas: string[] = []
+vi.mock('@/lib/leave', () => ({ leaveTo: (url: string) => salidas.push(url) }))
 
 // Los archivos de Exportar no se descargan en la prueba: se anotan.
 let descargas: { nombre: string; contenido: string; mime: string }[] = []
@@ -133,6 +153,8 @@ describe('esqueleto de la aplicación', () => {
     sinRed = false
     descargas = []
     llamadasRpc = []
+    salidas = []
+    sessionStorage.clear()
     // Si una prueba sin señal se corta a la mitad, la siguiente parte con red.
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     window.history.pushState({}, '', '/')
@@ -354,6 +376,10 @@ describe('cáscara', () => {
     escrituras = []
     filas = {}
     sinRed = false
+    descargas = []
+    llamadasRpc = []
+    salidas = []
+    sessionStorage.clear()
     // Si una prueba sin señal se corta a la mitad, la siguiente parte con red.
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     window.history.pushState({}, '', '/')
@@ -988,6 +1014,36 @@ describe('cáscara', () => {
     expect(borrar).toBeDisabled()
     await usuario.type(campo, 'r{Enter}')
     await waitFor(() => expect(llamadasRpc).toEqual(['delete_my_account']))
+  })
+
+  it('MCP: la pantalla de permiso muestra quién pide entrar y «Permitir» vuelve a la IA con el código', async () => {
+    sesion = sesionSimulada
+    window.history.pushState({}, '', '/oauth/consent?authorization_id=auth-1')
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: '¿Dejar que Claude use tu Lock In?' })).toBeInTheDocument()
+    expect(screen.getByText('ia.ejemplo.com')).toBeInTheDocument()
+    expect(screen.getByText('Ver tu correo')).toBeInTheDocument()
+    // Sin la cáscara: no hay barra de áreas.
+    expect(screen.queryByRole('link', { name: 'Plata' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Permitir' }))
+    await waitFor(() => expect(salidas).toEqual(['https://ia.ejemplo.com/callback?code=auth-1']))
+  })
+
+  it('MCP: sin sesión pide entrar y, al volver de Google, regresa a la pantalla de permiso', async () => {
+    sesion = null
+    window.history.pushState({}, '', '/oauth/consent?authorization_id=auth-2')
+    const { unmount } = render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /Google/ }))
+    expect(signInWithOAuth).toHaveBeenCalled()
+    unmount()
+
+    // Google devuelve al origen, ya con sesión.
+    sesion = sesionSimulada
+    window.history.pushState({}, '', '/')
+    render(<App />)
+    expect(await screen.findByRole('heading', { name: '¿Dejar que Claude use tu Lock In?' })).toBeInTheDocument()
   })
 })
 

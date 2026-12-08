@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { rememberReturn } from '@/lib/after-login'
 import { Button } from '@/components/ui/Button'
 import { LogoMark } from '@/components/ui/LogoMark'
 
@@ -31,6 +32,8 @@ export function LoginPage() {
   async function entrarConGoogle() {
     setError(null)
     setEnviando(true)
+    // Si se llegó a la pantalla de permiso del MCP sin sesión, se vuelve a ella.
+    rememberReturn(window.location)
 
     // Si sale bien, el navegador se va a Google y esta pantalla no vuelve a
     // correr: al regresar, supabase.ts canjea el código y onAuthStateChange
