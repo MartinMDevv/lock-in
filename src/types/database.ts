@@ -49,6 +49,7 @@ export type Database = {
           user_id: string
           weight_grams: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -89,6 +90,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achieved_at?: string | null
           archived_at?: string | null
@@ -157,6 +159,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -194,6 +197,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["import_area"]
           created_at?: string
@@ -231,6 +235,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
           batch_id?: string | null
@@ -294,6 +299,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           batch_id?: string | null
@@ -351,6 +357,7 @@ export type Database = {
           week_starts_on: number
           weight_unit: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           currency?: string
@@ -420,6 +427,7 @@ export type Database = {
           user_id: string
           warmup_sets: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exercise_id: string
@@ -476,6 +484,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           created_at?: string
@@ -520,6 +529,7 @@ export type Database = {
           valid_from: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           color?: string
@@ -568,6 +578,7 @@ export type Database = {
           user_id: string
           weekday: number
         }
+        ComputedFields: never
         Insert: {
           block_id: string
           created_at?: string
@@ -617,6 +628,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string
           created_at?: string
@@ -653,6 +665,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           completed_at?: string | null
@@ -722,6 +735,7 @@ export type Database = {
           weight_grams: number | null
           workout_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
@@ -779,6 +793,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ended_at?: string | null
@@ -823,7 +838,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       cap_period: "month" | "none"
