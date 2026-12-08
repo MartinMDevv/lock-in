@@ -73,6 +73,12 @@ export function SettingsPage() {
             <p className="text-body-sm text-ink-muted">Sesión iniciada como</p>
             <p className="font-medium break-all">{session?.user.email}</p>
           </Card>
+          <Link
+            to="/settings/delete-account"
+            className="mt-2 inline-block text-body-sm text-ink-muted underline-offset-2 hover:text-danger hover:underline"
+          >
+            Borrar mi cuenta…
+          </Link>
         </section>
 
         <section id="preferencias" className="scroll-mt-14">

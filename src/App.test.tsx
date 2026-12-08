@@ -90,6 +90,8 @@ function consultaSimulada(tabla: string) {
 }
 
 let sesion: Session | null = null
+// Las funciones de la base llamadas por RPC, en orden.
+let llamadasRpc: string[] = []
 const signInWithOAuth = vi.fn(() => Promise.resolve({ error: null }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -103,6 +105,10 @@ vi.mock('@/lib/supabase', () => ({
       signInWithOAuth,
     },
     from: consultaSimulada,
+    rpc: (nombre: string) => {
+      llamadasRpc.push(nombre)
+      return Promise.resolve({ data: null, error: null })
+    },
   },
 }))
 
@@ -126,6 +132,7 @@ describe('esqueleto de la aplicación', () => {
     filas = {}
     sinRed = false
     descargas = []
+    llamadasRpc = []
     // Si una prueba sin señal se corta a la mitad, la siguiente parte con red.
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     window.history.pushState({}, '', '/')
@@ -962,6 +969,25 @@ describe('cáscara', () => {
     expect(respaldo.format_version).toBe(1)
     expect(Object.keys(respaldo.tables)).toHaveLength(15)
     expect(respaldo.tables.movements).toHaveLength(1)
+  })
+
+  it('Borrar mi cuenta ofrece exportar, pide escribir BORRAR y recién ahí llama a la base', async () => {
+    sesion = sesionSimulada
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+    const usuario = userEvent.setup()
+
+    await usuarioHaceClicEn('Borrar mi cuenta…')
+    expect(await screen.findByRole('heading', { name: 'Borrar mi cuenta', level: 2 })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Exportar primero' })).toHaveAttribute('href', '/settings/export')
+    await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    const borrar = screen.getByRole('button', { name: 'Borrar mi cuenta para siempre' })
+    const campo = screen.getByLabelText('Escribe BORRAR para confirmar')
+    await usuario.type(campo, 'borra')
+    expect(borrar).toBeDisabled()
+    await usuario.type(campo, 'r{Enter}')
+    await waitFor(() => expect(llamadasRpc).toEqual(['delete_my_account']))
   })
 })
 
