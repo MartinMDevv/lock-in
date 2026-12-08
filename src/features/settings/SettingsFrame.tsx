@@ -12,6 +12,7 @@ const SECCIONES = [
   { id: 'gimnasio', label: 'Gimnasio', to: '/settings#gimnasio' },
   { id: 'archivados', label: 'Archivados', to: '/settings/archived' },
   { id: 'conexiones', label: 'Conexiones', to: '/settings/connections' },
+  { id: 'importar', label: 'Importar', to: '/settings/import' },
   { id: 'exportar', label: 'Exportar', to: '/settings/export' },
 ] as const
 

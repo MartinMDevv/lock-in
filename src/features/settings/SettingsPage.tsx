@@ -138,6 +138,16 @@ export function SettingsPage() {
             <span aria-hidden="true" className="text-ink-faint">›</span>
           </Link>
           <Link
+            to="/settings/import"
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
+          >
+            <span>
+              <span className="block text-body-sm font-medium">Importar</span>
+              <span className="block text-caption text-ink-faint">Carga movimientos o tareas desde un CSV</span>
+            </span>
+            <span aria-hidden="true" className="text-ink-faint">›</span>
+          </Link>
+          <Link
             to="/settings/export"
             className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
           >

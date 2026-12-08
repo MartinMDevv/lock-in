@@ -1006,6 +1006,47 @@ describe('cáscara', () => {
     expect(respaldo.tables.movements).toHaveLength(1)
   })
 
+  it('Importar muestra los errores por línea, guarda con su import_id y se puede deshacer', async () => {
+    sesion = sesionSimulada
+    filas = {
+      envelopes: [{ id: 'sobre-1', name: 'Vida diaria', archived_at: null }],
+      imports: [{ id: 'imp-viejo', area: 'movements', file_name: 'enero.csv', row_count: 3, created_at: '2026-12-01T12:00:00Z' }],
+    }
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('link', { name: /^Importar/ }))
+    expect(await screen.findByRole('heading', { name: 'Importar', level: 2 })).toBeInTheDocument()
+    const campo = await screen.findByLabelText(/Elegir archivo CSV/)
+    await waitFor(() => expect(campo).toBeEnabled())
+
+    // Un archivo con un sobre que no existe: no deja importar y dice qué crear.
+    const malo = 'fecha,tipo,monto,sobre_origen,sobre_destino\n2026-12-08,gasto,4500,Salidas,\n'
+    await userEvent.upload(campo, new File([malo], 'malo.csv', { type: 'text/csv' }))
+    expect(await screen.findByText(/Hay 1 fila con problemas/)).toBeInTheDocument()
+    expect(screen.getByText(/No hay un sobre llamado «Salidas»/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Importar \d/ })).not.toBeInTheDocument()
+
+    // Uno bueno, guardado desde un Excel en español (punto y coma, día primero).
+    const bueno = '\uFEFFfecha;tipo;monto;sobre_origen;sobre_destino;nota\n08-12-2026;gasto;4500;vida diaria;;Almuerzo\n09-12-2026;gasto;1200;Vida diaria;;\n'
+    await userEvent.upload(campo, new File([bueno], 'diciembre.csv', { type: 'text/csv' }))
+    expect(await screen.findByText('2 filas listas.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 filas' }))
+    expect(await screen.findByText('2 filas importadas')).toBeInTheDocument()
+
+    const importacion = inserts.find((i) => i.tabla === 'imports')?.fila as { id: string; area: string; row_count: number }
+    expect(importacion).toMatchObject({ area: 'movements', file_name: 'diciembre.csv', row_count: 2 })
+    const movimientos = inserts.find((i) => i.tabla === 'movements')?.fila as { import_id: string; amount_minor: number; envelope_from: string }[]
+    expect(movimientos).toHaveLength(2)
+    expect(movimientos[0]).toMatchObject({ import_id: importacion.id, amount_minor: 4500, envelope_from: 'sobre-1', note: 'Almuerzo' })
+
+    // Deshacer pide una segunda confirmación.
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(escrituras).not.toContain('delete imports')
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, deshacer' }))
+    await waitFor(() => expect(escrituras).toContain('delete imports'))
+  })
+
   it('Borrar mi cuenta ofrece exportar, pide escribir BORRAR y recién ahí llama a la base', async () => {
     sesion = sesionSimulada
     window.history.pushState({}, '', '/settings')

@@ -22,6 +22,7 @@ import { MoneyPage } from '@/features/money/MoneyPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ArchivedPage } from '@/features/settings/ArchivedPage'
 import { ExportPage } from '@/features/settings/ExportPage'
+import { ImportPage } from '@/features/settings/ImportPage'
 import { DeleteAccountPage } from '@/features/settings/DeleteAccountPage'
 import { ConnectionsPage } from '@/features/settings/ConnectionsPage'
 import { ConsentPage } from '@/features/oauth/ConsentPage'
@@ -70,6 +71,7 @@ function Rutas() {
           <Route path="money" element={<MoneyPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/archived" element={<ArchivedPage />} />
+          <Route path="settings/import" element={<ImportPage />} />
           <Route path="settings/export" element={<ExportPage />} />
           <Route path="settings/connections" element={<ConnectionsPage />} />
           <Route path="settings/delete-account" element={<DeleteAccountPage />} />

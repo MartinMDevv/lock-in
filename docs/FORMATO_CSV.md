@@ -44,6 +44,29 @@ texto/CSV**: detecta la coma, el UTF-8 y los decimales. La pantalla de
 Exportar lo dice. **La importación acepta los dos separadores**, para que un
 CSV guardado desde un Excel en español también entre.
 
+## Importar
+
+**Ajustes › Importar** lee movimientos y tareas (horario, rutinas y sesiones
+vienen después). El código es `core/csv/parse.ts` y `core/csv/read.ts`.
+
+- Primero muestra la vista previa: las filas que entran y **un error por fila
+  con su número de línea**. Con un solo error no se guarda nada: se corrige el
+  archivo y se vuelve a elegir.
+- Es tolerante con lo que hace una planilla al guardar: separador `,` o `;`,
+  columnas en cualquier orden y con mayúsculas (las de más se avisan y se
+  ignoran), días `DD-MM-AAAA` o `DD/MM/AAAA`, y con `;` montos con coma
+  decimal (`12,50`).
+- Los instantes pueden venir sin desfase (se toman en la zona del perfil) o
+  como un día solo (se toma el mediodía, para que ningún desfase lo cambie
+  de día).
+- Los sobres tienen que existir: si falta uno, la vista previa dice cuál
+  crear. Las categorías de tareas que no existen se crean con su color; un
+  `ramo` que no está en el Horario es aviso y la tarea queda sin ramo.
+  `completada` acepta también `si`.
+- Hasta 5.000 filas por archivo. Cada importación queda en la lista de la
+  misma pantalla y **se deshace entera**: borra lo que trajo ese archivo y
+  nada de lo anotado a mano.
+
 ## `movimientos.csv` · Plata
 
 | Columna | Qué lleva |
