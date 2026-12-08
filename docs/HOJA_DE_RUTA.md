@@ -24,7 +24,7 @@ Dos reglas:
 2. **Cada fase tiene un «Termina cuando».** Si eso no se cumple, la fase no
    está cerrada, aunque todas sus casillas estén marcadas.
 
-## Estado general (31-oct-2026)
+## Estado general (8-dic-2026)
 
 | Fase | Qué deja lista | Avance |
 |---|---|---|
@@ -42,6 +42,7 @@ Dos reglas:
 | **F10b · Las apps** | Lock In en la Play Store y con instalador en el PC (D34) | ⬜ |
 | **F11 · Publicación del servicio** | Cualquiera entra con Google y la usa sin preguntar | ⬜ |
 | **F12 · Prueba final** | `v1.0.0` | ⬜ |
+| **F13 · Lock In Pro** | Una suscripción que suma, nunca quita (D40) | ⬜ después de la v1 |
 
 ### El orden, y por qué
 
@@ -64,13 +65,24 @@ conexión y la seguridad tienen que estar cerrados antes de envolverlos (D34).
 
 ### Lo que toca ahora
 
-1. **Probar en el teléfono** lo de F3 (paquetes 4, 5 y 6 incluidos) y el tema claro de F2, y
-   medir los 5 segundos con cronómetro. Lo que salga se arregla antes de
-   seguir.
-2. ✅ **Service worker** (F4), 03-nov. Falta comprobar en el teléfono que abre sin señal y que aparece el aviso de versión nueva.
-   🧪 **F5 escrita** (03-nov): caché guardada y cola sin señal con DLQ. Pasar las 7 pruebas de [`CORRER.md`](CORRER.md#6--probar-sin-conexión) durante las dos semanas de uso.
-3. **Dos semanas de uso real** (F4). Las apps no se adelantan: si la PWA no se
-   abre a diario, empaquetarla no lo arregla.
+Orden acordado con el autor el 8-dic-2026. Las dos semanas de uso de la F4
+siguen corriendo en paralelo (la app se usa a diario), pero ya no frenan la
+implementación. El panel del Gimnasio v2 quedó revisado; la revisión de Hoy,
+Horario, Tareas y Plata va después de implementar.
+
+| # | Qué | Fase | Por qué en este lugar |
+|:---:|---|:---:|---|
+| 1 | **Exportar**: CSV por área y JSON completo (D25) | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
+| 2 | **Borrar mi cuenta** + fórmulas en CSV, `npm audit`, *Advisors* y el trigger `display_name` → `full_name` | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
+| 3 | **Base de Edge Functions**: carpeta, despliegue y pruebas, más `docs/MCP.md` | F8 | La comparten el MCP y Google Calendar: se arma una vez |
+| 4 | **Servidor MCP v1** (D39): OAuth, pantalla de permiso, herramientas de leer y crear | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
+| 5 | **Importar** CSV: formato, lector en `core/`, vista previa y deshacer | F6 | Independiente; puede adelantarse |
+| 6 | **Google Calendar C0–C7** (D38) | F8 | Lo más grande; reutiliza lo del paso 3 |
+| 7 | **Atajos de teclado** y **dashboards por mes** | F8 | De a poco, entre lo grande. Los cálculos quedan en `core/`, listos para extenderse en la F13 |
+| 8 | **Revisión de los paneles** Hoy, Horario, Tareas y Plata | F3 | Uno por uno, como se hizo con el Gimnasio |
+
+La política de privacidad (F11) se escribe junto con el paso 4 o el 6: la
+piden Google y cualquier MCP abierto a otras personas.
 
 **A lo ancho primero, en profundidad después:** un módulo perfecto durante tres
 semanas deja una app que todavía no es lo prometido, y a esa altura ya se
@@ -269,9 +281,10 @@ lista. Nada de aquí es bloqueante: son mejoras a algo que ya funciona.
 
 | | Tarea | Detalle | Prio |
 |:---:|---|---|:---:|
-| 🧪 | **Gimnasio v2** (26-nov) | Paquete de diseño `gimnasio_v2_handoff`, pedido en [`BRIEF_GIMNASIO.md`](BRIEF_GIMNASIO.md), D37. Hecho: migración 10 (aplicada el 26-nov), lógica en `core/gym/v2.ts` con pruebas, sesión con casillas de calentamiento y efectivas, descanso con agua, plan de hoy (arrastrar, saltar, reemplazar), corregir serie, terminar con confirmación y animación, resumen con «Actualizar rutina» y «Guardar como rutina», panel nuevo (semana, peso corporal, Rutinas · Historial · Progreso, primera vez), hoja de rutina con arrastre, selector con sugerencias y «Crear ejercicio», Ajustes › Gimnasio. Escritorio (26-nov, `GymDesktop.tsx` y `RoutinesDesktop.tsx`): pestaña Tablero (hoy, 4 números, progreso grande, calendario, tus ejercicios, sesión elegida, peso corporal, series por semana) y pestaña Rutinas (tabla de lectura → «Editar» con arrastre, − y +, agregar o crear ejercicios); en el escritorio no se empiezan sesiones. **Falta:** probarlo en el teléfono y en el escritorio | 🔴 |
+| ✅ | **Gimnasio v2** (26-nov) | Paquete de diseño `gimnasio_v2_handoff`, pedido en [`BRIEF_GIMNASIO.md`](BRIEF_GIMNASIO.md), D37. Hecho: migración 10 (aplicada el 26-nov), lógica en `core/gym/v2.ts` con pruebas, sesión con casillas de calentamiento y efectivas, descanso con agua, plan de hoy (arrastrar, saltar, reemplazar), corregir serie, terminar con confirmación y animación, resumen con «Actualizar rutina» y «Guardar como rutina», panel nuevo (semana, peso corporal, Rutinas · Historial · Progreso, primera vez), hoja de rutina con arrastre, selector con sugerencias y «Crear ejercicio», Ajustes › Gimnasio. Escritorio (26-nov, `GymDesktop.tsx` y `RoutinesDesktop.tsx`): pestaña Tablero (hoy, 4 números, progreso grande, calendario, tus ejercicios, sesión elegida, peso corporal, series por semana) y pestaña Rutinas (tabla de lectura → «Editar» con arrastre, − y +, agregar o crear ejercicios); en el escritorio no se empiezan sesiones. **Revisado por el autor el 8-dic** | 🔴 |
 | ⬜ | Historial del gimnasio de más de 120 días | Hoy el panel, el historial y el resumen traen solo 120 días (y hasta 1000 series). Paginar las consultas cuando haya más de 4 meses de datos. El gráfico de un ejercicio ya trae todo | 🟢 |
-| ⬜ | **Google Calendar en las dos direcciones** (D38, 8-dic) | Diseño completo en [`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md), sin código. Pedido del autor: el Horario se escribe en un calendario «Lock In» de su Google, sus eventos personales aparecen en Hoy y Horario, y los cambios de la serie hechos en Google vuelven. Pasos C0–C7; la verificación de Google (C7) va junto con la F11 y necesita la política de privacidad | 🟡 |
+| ⬜ | **Google Calendar en las dos direcciones** (D38, 8-dic) | Diseño completo en [`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md), sin código. Pedido del autor: el Horario se escribe en un calendario «Lock In» de su Google, sus eventos personales aparecen en Hoy y Horario, y los cambios de la serie hechos en Google vuelven. Pasos C0–C7; la verificación de Google (C7) va junto con la F11 y necesita la política de privacidad. Adelantada el 8-dic: va en el paso 6 de «Lo que toca ahora», sin esperar el fin de la F4 | 🟡 |
+| ⬜ | **Servidor MCP** (D39, 8-dic) | Pedido del autor: que cada persona conecte su propia IA (Claude, ChatGPT…) a su Lock In. Edge Function con MCP por HTTP; entra con OAuth y una pantalla de permiso en la app, con el token de la persona, así que RLS y los topes siguen mandando. v1 solo lee y crea, como D24: resumen de Hoy, sobres con su disponible, tareas, horario de un día y progreso del gimnasio; crear gasto, tarea y sesión con series. Diseño en `docs/MCP.md` (por escribir) | 🟡 |
 | ⬜ | Reparto al ingresar plata | Las tres perillas del sobre en la interfaz | 🟡 |
 | ⬜ | Topes con reinicio | Cuánto queda del período, calculado (D6) | 🟡 |
 | ⬜ | Barrido de fin de mes | Pregunta una vez por sobre y mes, recuerda la respuesta en `period_closures` y se puede deshacer | 🟢 |
@@ -368,6 +381,20 @@ personales.*
 
 ---
 
+## F13 · Lock In Pro (después de la v1)
+
+*Decidida en D40. Todo lo de F0–F12 es gratis. Pro suma lo que Lock In te
+dice de tus datos; nunca cobra por registrar, por ver el historial ni por
+exportar o borrar la cuenta.*
+
+Aún sin diseño. Falta además algo que haga que la gente realmente quiera
+pagar: se piensa más adelante.
+
+- [ ] **Análisis que cruza las áreas**: lo que solo Lock In puede ver, porque tiene la plata, el gimnasio, las tareas y el horario juntos («las semanas que entrenas 3 veces completas más tareas»). Resumen semanal o mensual con una sola sugerencia.
+- [ ] **Proyecciones de plata**: cuándo se acaba un sobre a este ritmo, cuándo se llega a una meta y un simulador de «qué pasa si…» con el reparto real.
+- [ ] Todo con reglas propias en `core/`, sin IA (no reabre «IA integrada» de [`PLAN.md`](PLAN.md)).
+- [ ] Antes de cobrar: pasarela (en la Play Store manda Google Play Billing; en la web y el PC hay que elegir una que funcione desde Chile), quién es Pro lo marca solo el servidor por webhook y lo hace cumplir la base, y la parte tributaria (boletas).
+
 ## Ideas sin fase
 
 Valen la pena, pero todavía no tienen lugar. Se suben a una fase cuando haga
@@ -382,6 +409,8 @@ falta.
 | **Pruebas de punta a punta** (Playwright) del flujo de 5 segundos | Que nadie rompa la regla principal sin enterarse. Requiere instalar el navegador de pruebas |
 | **Cuotas del plan Free** a la vista | 500 MB de base y 50.000 usuarios activos al mes sobran, pero conviene saber dónde mirarlo |
 | **Dependabot sin `pull_request`** | Mantener las dependencias al día sin romper D15 |
+| **Copia automática semanal en Google Drive** (8-dic) | Interruptor en Ajustes que sube el JSON de exportar a una carpeta «Lock In» con el permiso `drive.file` (solo ve lo que Lock In creó). Drive como almacenamiento principal se descartó: rompe RLS, el MCP y la sincronía, y la base no es el cuello de botella. Candidata a Pro (D40) |
+| **Informe mensual por correo** (8-dic) | Un resumen en PDF que llega solo. Candidata a Pro (D40) |
 | **Mensajes de error con código**, como en el diseño | Un usuario puede reportar «LI-MOV-03» y se sabe dónde buscar |
 
 ## Lo que nunca entra aquí

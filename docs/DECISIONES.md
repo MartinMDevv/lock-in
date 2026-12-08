@@ -485,3 +485,32 @@ F8, después de las dos semanas de uso de la F4. El detalle completo está en
 No reabre lo descartado en [`PLAN.md`](PLAN.md): Lock In sigue sin calendario
 mensual de arrastrar y soltar (ese lo pone Google) y sin notificaciones
 propias (los avisos los da Google Calendar).
+
+### D39 · Un servidor MCP para que cada persona conecte su propia IA
+Decidida el 8-dic-2026, a pedido del autor. El diseño va en `docs/MCP.md`.
+
+- **No es «IA integrada»** (descartada en [`PLAN.md`](PLAN.md)). Lock In no
+  llama a ningún modelo ni lo paga: abre una puerta para que la IA que ya usa
+  la persona (Claude, ChatGPT…) lea y anote en su cuenta. El servicio sigue
+  costando ~$0 por usuario.
+- **Vive en una Edge Function de Supabase** y habla MCP por HTTP, para que los
+  clientes se conecten con una URL.
+- **Entra con la cuenta de la persona**, por OAuth y una pantalla de permiso en
+  la app. Las consultas van con su token: RLS y los topes por cuenta (migración
+  8) se aplican igual que en la app. Nunca `service_role`.
+- **La v1 solo lee y crea**, igual que lo que se anota sin señal (D24). Editar,
+  borrar y repartir un ingreso quedan para después.
+- Gratis, como todo lo de la v1 (D40).
+
+### D40 · Lock In Pro suma, nunca quita
+Decidida el 8-dic-2026. Fase F13, después de la v1.
+
+- **Todo lo de F0–F12 es gratis**, incluidos el MCP y Google Calendar.
+- **Nunca se cobra** por registrar, por ver el historial propio ni por
+  exportar o borrar la cuenta (derechos de la Ley 21.719, D25 y D30).
+- **Pro se gana con lo que Lock In te dice de tus datos**: análisis que cruza
+  las áreas y proyecciones de plata, calculados en `core/` sin IA. Las
+  comodidades con costo de servidor (copia en Drive, informe por correo) son
+  candidatas.
+- **Quién es Pro lo decide el servidor**: un webhook de la pasarela de pago lo
+  marca y la base lo hace cumplir. La interfaz solo lo muestra.

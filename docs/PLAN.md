@@ -59,7 +59,7 @@ esa altura ya se abandonó.
 | Notificaciones push | Soporte irregular en PWA: se usan las alarmas del teléfono. **Reabierta solo como prueba de concepto al final (F9, D26)**; con la app de Capacitor se prueban primero las locales (D34) |
 | App nativa reescrita (React Native, Kotlin, Swift) | Triplica el esfuerzo. **Empaquetar la misma web con Tauri y Capacitor sí entra (D34)**: no se reescribe nada |
 | Calendario mensual con arrastrar y soltar | Caro, poco valor real |
-| Pomodoro, temporizadores, IA integrada | Ya existe en el teléfono |
+| Pomodoro, temporizadores, IA integrada | Ya existe en el teléfono. El servidor MCP no reabre esto: la IA es la de cada persona y Lock In no llama a ningún modelo (D39) |
 | Compartir datos entre usuarios | Fuera del propósito |
 | Multi-moneda con conversión | La moneda se muestra, no se convierte |
 
