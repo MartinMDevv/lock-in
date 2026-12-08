@@ -25,6 +25,7 @@ Cada documento tiene un trabajo. No duplicar contenido entre ellos: enlazar.
 | [`docs/BRIEF_DISENO.md`](docs/BRIEF_DISENO.md) | Lo que se le pidió a Claude Design. El resultado (tokens y prototipos) es un paquete aparte, fuera del repo | Al hacer una pantalla, junto con ese paquete |
 | [`docs/BRIEF_GIMNASIO.md`](docs/BRIEF_GIMNASIO.md) | El pedido del Gimnasio v2 (problemas, requerimientos P1–P3, Ajustes › Gimnasio) | Al tocar el área Gimnasio |
 | [`docs/GOOGLE_CALENDAR.md`](docs/GOOGLE_CALENDAR.md) | Diseño de la sincronía con Google Calendar (D38): permisos, Edge Functions, tablas, reglas de conflicto y pasos C0–C7. Aún sin código | Al tocar la conexión con Google Calendar |
+| [`docs/MCP.md`](docs/MCP.md) | El servidor MCP (D39): cómo entra una IA con OAuth, las herramientas, la configuración del panel y los pasos M0–M6 | Al tocar `supabase/functions/mcp` o `/oauth/consent` |
 | [`docs/FORMATO_CSV.md`](docs/FORMATO_CSV.md) | Las columnas de cada CSV (exportar e importar, D25) y el texto para pedírselo a una IA | Al tocar `core/csv/` |
 | [`docs/INSTALACION.md`](docs/INSTALACION.md) | Entorno de desarrollo y configuración de producción (Google, Supabase, Vercel) | Al montar una máquina nueva o tocar la configuración del servicio |
 | [`README.md`](README.md) | La cara pública del proyecto | Al cambiar el estado o el alcance |

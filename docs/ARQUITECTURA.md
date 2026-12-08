@@ -27,6 +27,8 @@ src/
 │   ├── optimistic.ts cambios que se ven al instante y vuelven atrás si fallan
 │   ├── row-cap.ts   el error de tope de la base (LKCAP) a un mensaje en español
 │   ├── download.ts  descargar un texto como archivo, armado en el navegador
+│   ├── after-login.ts a qué pantalla volver al regresar de Google (la de permiso del MCP)
+│   ├── leave.ts     salir de la app hacia otra dirección (la de vuelta de una IA)
 │   ├── kv.ts        el almacén del teléfono (IndexedDB; memoria en las pruebas)
 │   ├── persist.ts   la caché de TanStack guardada en el teléfono, por cuenta
 │   ├── outbox.ts    la cola de lo creado sin señal: guarda, envía y reintenta
@@ -46,7 +48,8 @@ src/
 │   ├── tasks/
 │   ├── gym/
 │   ├── money/
-│   └── settings/
+│   ├── settings/
+│   └── oauth/       la pantalla de permiso del MCP (D39, docs/MCP.md)
 │
 └── test/
     └── setup.ts
