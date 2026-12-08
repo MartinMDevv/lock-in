@@ -498,6 +498,7 @@ de todos (D32): se revisan dos veces antes del push. Las reglas para no perder d
 | ✅ | `topes_por_cuenta` | La función `enforce_row_cap()` y un trigger por tabla con su tope (regla 9). Aplicada el 28-oct
 | ✅ | `nombre_desde_google` | `handle_new_user` lee `display_name`, `full_name` o `name`, en ese orden, y rellena el nombre de las cuentas que lo tenían vacío sin tocar el que alguien escribió en Ajustes. Probada el 03-nov en un Postgres temporal y aplicada el mismo día
 | ✅ | `gimnasio_v2` | `routine_exercises.warmup_sets`, `exercises.equipment` y los ajustes `gym_*` de `profiles`. Solo columnas con default: ninguna tabla nueva, RLS y grants no cambian. Probada el 26-nov en un Postgres temporal (las 10 en orden) y aplicada el mismo día; `db:types` confirmó los tipos
+| ✅ | `borrar_mi_cuenta` | La función `delete_my_account()` (security definer, solo `authenticated`): borra de `auth.users` a quien la llama y la cascada se lleva el resto (regla 5). Ninguna tabla cambia. Probada el 08-dic en un Postgres temporal (las 11 en orden, dos cuentas: la otra queda intacta) y aplicada el mismo día
 
 Después de cada una: `npm run db:types`. Al final, la prueba de RLS con dos
 cuentas (F7).

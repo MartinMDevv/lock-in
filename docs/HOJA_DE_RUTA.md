@@ -73,7 +73,7 @@ Horario, Tareas y Plata va después de implementar.
 | # | Qué | Fase | Por qué en este lugar |
 |:---:|---|:---:|---|
 | 1 | ✅ **Exportar**: CSV por área y JSON completo (D25), 8-dic | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
-| 2 | **Borrar mi cuenta** + fórmulas en CSV, `npm audit`, *Advisors* y el trigger `display_name` → `full_name` | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
+| 2 | ✅ **Borrar mi cuenta** + fórmulas en CSV y `npm audit`, 8-dic. El trigger `full_name` ya estaba (3-nov); faltan los *Advisors* | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
 | 3 | **Base de Edge Functions**: carpeta, despliegue y pruebas, más `docs/MCP.md` | F8 | La comparten el MCP y Google Calendar: se arma una vez |
 | 4 | **Servidor MCP v1** (D39): OAuth, pantalla de permiso, herramientas de leer y crear | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
 | 5 | **Importar** CSV: formato, lector en `core/`, vista previa y deshacer | F6 | Independiente; puede adelantarse |
@@ -269,8 +269,8 @@ cuentas no logra ver nada de la otra.*
 - [x] **Topes por cuenta**: con el registro abierto, que una sola cuenta no pueda llenar los 500 MB del plan. 28-oct: migración `topes_por_cuenta` escrita y probada en un Postgres temporal (tope exacto, sentencias de varias filas, dos inserts a la vez, RLS sigue mandando); el mensaje «Llegaste al límite de esta cuenta» está listo en `src/lib/row-cap.ts`, para engancharlo en cada formulario de crear (F3). Aplicada el mismo día: los 14 triggers en producción, la función sin `execute` para la API y `rls-check.sql` sigue en 127/127. Números y motivo en la regla 9 de `MODELO_DATOS.md`.
 - [x] Cabeceras de seguridad en `vercel.json`: CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y anti-iframe (28-oct-2026, iguales a las de `docker/security-headers.conf`). Probado en producción: login con Google, Ajustes y guardar funcionan. Vercel agrega HSTS solo.
 - [x] La caché de una cuenta se borra al cerrar sesión o al entrar otra (28-oct, `AuthProvider` + 3 pruebas).
-- [ ] `npm audit` sin vulnerabilidades altas.
-- [ ] **Borrar mi cuenta** desde Ajustes, con **doble confirmación** (D30): primero se ofrece exportar y se avisa qué se pierde, después se escribe «BORRAR».
+- [x] `npm audit` sin vulnerabilidades altas. 8-dic: el bundle en 0 (`--omit=dev`); `npm audit fix` subió `cross-spawn` (crítica, solo Windows) y `terser`. Quedan 4 moderadas de desarrollo en `workbox-build` (ver F4).
+- [x] **Borrar mi cuenta** desde Ajustes, con **doble confirmación** (D30): primero se ofrece exportar y se avisa qué se pierde, después se escribe «BORRAR». 8-dic: migración 11 `borrar_mi_cuenta` (función `delete_my_account()`, borra solo a quien la llama; probada en un Postgres temporal con dos cuentas y aplicada el mismo día) y la pantalla `/settings/delete-account`, que después cierra la sesión y limpia el teléfono. **Falta probarlo con una cuenta de prueba real.**
 - [x] Que un CSV no pueda colar fórmulas al exportarlo (`=`, `+`, `-`, `@` al inicio de una celda): salen con un apóstrofo adelante (`core/csv/csv.ts`, 8-dic). La importación tiene que quitarlo.
 
 ## F8 · Profundidad, según el uso
