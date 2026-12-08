@@ -1,5 +1,5 @@
 -- ---------------------------------------------------------------------------
--- Prueba de aislamiento entre cuentas (RLS), sobre las 15 tablas.
+-- Prueba de aislamiento entre cuentas (RLS), sobre las 16 tablas.
 --
 -- Cómo correrla: Supabase → SQL Editor → pegar el archivo entero → Run.
 --
@@ -39,7 +39,7 @@ declare
     'profiles', 'imports', 'envelopes', 'movements', 'period_closures',
     'schedule_blocks', 'schedule_slots', 'task_categories', 'tasks',
     'exercises', 'routines', 'routine_exercises', 'workouts', 'workout_sets',
-    'body_measurements'
+    'body_measurements', 'mcp_grants'
   ];
 
   -- Lo que A intenta meter a nombre de B. Tiene que chocar con RLS (42501).
@@ -57,7 +57,8 @@ declare
     format($q$insert into public.routine_exercises (user_id, routine_id, exercise_id) values (%L, %L, %L)$q$, b, b_rutina, b_ejer),
     format($q$insert into public.workouts (user_id) values (%L)$q$, b),
     format($q$insert into public.workout_sets (user_id, workout_id, exercise_id, set_index, reps) values (%L, %L, %L, 2, 5)$q$, b, b_sesion, b_ejer),
-    format($q$insert into public.body_measurements (user_id, weight_grams) values (%L, 1000)$q$, b)
+    format($q$insert into public.body_measurements (user_id, weight_grams) values (%L, 1000)$q$, b),
+    format($q$insert into public.mcp_grants (user_id, client_id, level) values (%L, 'x', 'full')$q$, b)
   ];
 
   -- Filas de A que apuntan a datos de B. La FK compuesta (D31) tiene que
@@ -144,6 +145,7 @@ begin
   execute format($q$insert into public.workouts (id, user_id) values (%L, %L)$q$, b_sesion, b);
   execute format($q$insert into public.workout_sets (user_id, workout_id, exercise_id, set_index, reps) values (%L, %L, %L, 1, 10)$q$, b, b_sesion, b_ejer);
   execute format($q$insert into public.body_measurements (user_id, weight_grams) values (%L, 70000)$q$, b);
+  execute format($q$insert into public.mcp_grants (user_id, client_id, level) values (%L, 'ia-de-b', 'full')$q$, b);
 
   -- -------------------------------------------------------------------------
   -- 4 · A intenta tocar lo de B
@@ -203,6 +205,29 @@ begin
       fallas := fallas || format('A colgó una fila suya de datos de B: %s', sentencia);
     exception
       when foreign_key_violation then null;   -- 23503: lo que se espera
+      when others then
+        fallas := fallas || format('error inesperado (%s) en: %s', sqlstate, sentencia);
+    end;
+  end loop;
+
+  -- -------------------------------------------------------------------------
+  -- 4b · Una IA conectada por MCP (D39) sin nivel guardado solo lee
+  -- -------------------------------------------------------------------------
+  -- El token de una IA trae `client_id`. Sin fila en mcp_grants, las
+  -- políticas restrictivas de la migración 12 no la dejan crear nada, ni
+  -- darse un nivel a sí misma.
+  perform set_config('request.jwt.claims',
+                     json_build_object('sub', a, 'role', 'authenticated', 'client_id', 'rls-ia')::text, true);
+  foreach sentencia in array array[
+    format($q$insert into public.tasks (user_id, title) values (%L, 'x')$q$, a),
+    format($q$insert into public.mcp_grants (user_id, client_id, level) values (%L, 'rls-ia', 'full')$q$, a)
+  ] loop
+    pruebas := pruebas + 1;
+    begin
+      execute sentencia;
+      fallas := fallas || format('una IA sin nivel escribió: %s', sentencia);
+    exception
+      when insufficient_privilege then null;  -- 42501: lo que se espera
       when others then
         fallas := fallas || format('error inesperado (%s) en: %s', sqlstate, sentencia);
     end;
