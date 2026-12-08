@@ -457,3 +457,31 @@ Decidida el 26-nov-2026, al implementar el paquete de diseño «Gimnasio v2».
 - **«Reducir movimiento» no apaga las animaciones** del paquete, aunque el
   traspaso lo pedía: manda D35.
 
+
+### D38 · Google Calendar en las dos direcciones, con permisos mínimos
+Decidida el 8-dic-2026, a pedido del autor. **Solo diseño**: se programa en la
+F8, después de las dos semanas de uso de la F4. El detalle completo está en
+[`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md).
+
+- **Sincronía en los dos sentidos.** El Horario (y, con un interruptor, las
+  tareas con fecha) se escribe en un calendario secundario «Lock In»; los
+  eventos personales se leen y se muestran en Hoy y Horario; los cambios a la
+  serie hechos en Google vuelven a Lock In.
+- **Permiso aparte del login, pedido desde Ajustes.** Entrar con Google (D32)
+  no da acceso al calendario y no se le pide a quien no lo usa.
+- **Permisos mínimos:** `calendar.app.created` (escribir solo en el
+  calendario que Lock In creó) + `calendar.events.readonly`. Se descarta
+  `calendar.events`, que permitiría borrar eventos personales.
+- **El refresh token vive en Supabase Vault** y lo usa una Edge Function: es
+  la primera pieza con secreto propio en el servidor.
+- **La cola de escritura está en la base** (trigger → `calendar_pending`),
+  no en el navegador, para que lo anotado sin señal (D36) también llegue a
+  Google cuando vuelva la conexión.
+- **Los eventos personales no se guardan en la base**: se piden a la Edge
+  Function y viven en la caché, como cualquier consulta.
+- **Borrar en Google no borra en Lock In** (D30): el bloque queda marcado y
+  la persona elige. En un conflicto gana el último cambio, con aviso.
+
+No reabre lo descartado en [`PLAN.md`](PLAN.md): Lock In sigue sin calendario
+mensual de arrastrar y soltar (ese lo pone Google) y sin notificaciones
+propias (los avisos los da Google Calendar).
