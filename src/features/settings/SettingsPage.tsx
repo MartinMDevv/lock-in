@@ -118,6 +118,21 @@ export function SettingsPage() {
           </Link>
         </section>
 
+        {/* En el escritorio, Exportar también está en la lista de secciones. */}
+        <section className="lg:hidden">
+          <Titulo>Tus datos</Titulo>
+          <Link
+            to="/settings/export"
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
+          >
+            <span>
+              <span className="block text-body-sm font-medium">Exportar</span>
+              <span className="block text-caption text-ink-faint">Descarga todo en CSV o en un JSON</span>
+            </span>
+            <span aria-hidden="true" className="text-ink-faint">›</span>
+          </Link>
+        </section>
+
         {confirmarSalida && (
           <p role="alert" className="text-body-sm text-danger">
             {sinEnviar === 1 ? 'Hay 1 cosa' : `Hay ${sinEnviar} cosas`} anotadas sin señal que todavía no llegan a la

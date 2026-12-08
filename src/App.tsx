@@ -19,6 +19,7 @@ import { ProgressPage } from '@/features/gym/ProgressPage'
 import { MoneyPage } from '@/features/money/MoneyPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ArchivedPage } from '@/features/settings/ArchivedPage'
+import { ExportPage } from '@/features/settings/ExportPage'
 
 const queryClient = createQueryClient()
 
@@ -60,6 +61,7 @@ function Rutas() {
         <Route path="money" element={<MoneyPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="settings/archived" element={<ArchivedPage />} />
+        <Route path="settings/export" element={<ExportPage />} />
         {/* Cualquier otra cosa vuelve a Hoy: con tan pocas rutas fijas, una
             pantalla de "no encontrado" sería más ruido que ayuda. */}
         <Route path="*" element={<Navigate to="/" replace />} />

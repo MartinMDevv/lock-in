@@ -106,6 +106,14 @@ vi.mock('@/lib/supabase', () => ({
   },
 }))
 
+// Los archivos de Exportar no se descargan en la prueba: se anotan.
+let descargas: { nombre: string; contenido: string; mime: string }[] = []
+vi.mock('@/lib/download', () => ({
+  downloadText: (nombre: string, contenido: string, mime: string) => {
+    descargas.push({ nombre, contenido, mime })
+  },
+}))
+
 const { App } = await import('./App')
 
 describe('esqueleto de la aplicación', () => {
@@ -117,6 +125,7 @@ describe('esqueleto de la aplicación', () => {
     escrituras = []
     filas = {}
     sinRed = false
+    descargas = []
     // Si una prueba sin señal se corta a la mitad, la siguiente parte con red.
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
     window.history.pushState({}, '', '/')
@@ -907,6 +916,52 @@ describe('cáscara', () => {
   it('el avatar muestra las iniciales del nombre del perfil', async () => {
     render(<App />)
     expect((await screen.findAllByText('P')).length).toBeGreaterThan(0)
+  })
+
+  it('Exportar descarga cada área en CSV y todo en un JSON', async () => {
+    sesion = sesionSimulada
+    filas = {
+      envelopes: [{ id: 'sobre-1', name: 'Vida diaria' }],
+      movements: [
+        {
+          id: 'm1',
+          kind: 'expense',
+          envelope_from: 'sobre-1',
+          envelope_to: null,
+          amount_minor: 4500,
+          note: '=1+1',
+          occurred_at: '2026-12-08T16:42:00Z',
+          batch_id: null,
+        },
+      ],
+    }
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('link', { name: /^Exportar/ }))
+    expect(await screen.findByRole('heading', { name: 'Exportar', level: 2 })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar Plata' }))
+    await waitFor(() => expect(descargas).toHaveLength(1))
+    const csv = descargas[0]
+    expect(csv?.nombre).toMatch(/^lock-in-movimientos-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(csv?.mime).toBe('text/csv')
+    // La nota que parece fórmula sale protegida.
+    expect(csv?.contenido).toBe(
+      'fecha,tipo,monto,sobre_origen,sobre_destino,nota,lote\r\n' +
+        "2026-12-08T13:42:00-03:00,gasto,4500,Vida diaria,,'=1+1,\r\n",
+    )
+    expect(await screen.findByText('Plata descargado')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar Todo en un archivo' }))
+    await waitFor(() => expect(descargas).toHaveLength(2))
+    const json = descargas[1]
+    expect(json?.nombre).toMatch(/^lock-in-respaldo-.*\.json$/)
+    const respaldo = JSON.parse(json?.contenido ?? '{}')
+    expect(respaldo.app).toBe('lock-in')
+    expect(respaldo.format_version).toBe(1)
+    expect(Object.keys(respaldo.tables)).toHaveLength(15)
+    expect(respaldo.tables.movements).toHaveLength(1)
   })
 })
 
