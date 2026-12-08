@@ -1,7 +1,8 @@
 # Modelo de datos
 
-Postgres, sobre Supabase. **15 tablas** repartidas en cinco áreas, más las
-importaciones. Es la **fuente de verdad del esquema**: lo que no está aquí no
+Postgres, sobre Supabase. **16 tablas** repartidas en cinco áreas, más las
+importaciones y `mcp_grants` (el nivel de cada IA conectada, ver
+[`MCP.md`](MCP.md)). Es la **fuente de verdad del esquema**: lo que no está aquí no
 existe, y una migración nueva se escribe primero en este documento.
 
 > **Estado (10-oct-2026):** solo `profiles` está aplicada. El resto es el
@@ -499,6 +500,7 @@ de todos (D32): se revisan dos veces antes del push. Las reglas para no perder d
 | ✅ | `nombre_desde_google` | `handle_new_user` lee `display_name`, `full_name` o `name`, en ese orden, y rellena el nombre de las cuentas que lo tenían vacío sin tocar el que alguien escribió en Ajustes. Probada el 03-nov en un Postgres temporal y aplicada el mismo día
 | ✅ | `gimnasio_v2` | `routine_exercises.warmup_sets`, `exercises.equipment` y los ajustes `gym_*` de `profiles`. Solo columnas con default: ninguna tabla nueva, RLS y grants no cambian. Probada el 26-nov en un Postgres temporal (las 10 en orden) y aplicada el mismo día; `db:types` confirmó los tipos
 | ✅ | `borrar_mi_cuenta` | La función `delete_my_account()` (security definer, solo `authenticated`): borra de `auth.users` a quien la llama y la cascada se lleva el resto (regla 5). Ninguna tabla cambia. Probada el 08-dic en un Postgres temporal (las 11 en orden, dos cuentas: la otra queda intacta) y aplicada el mismo día
+| ✅ | `mcp_niveles` | Tabla `mcp_grants` (nivel `read`/`write`/`full` por IA, tope 50, RLS de siempre) y `mcp_allows(acción)`. Cada tabla gana tres políticas **restrictivas** (insert, update, delete) que solo pesan con un token que trae `client_id`; la app no cambia. Una IA no toca `mcp_grants` ni borra la cuenta (`delete_my_account` la rechaza). Probada el 08-dic en un Postgres temporal y en `rls-check.sql` (137 pruebas); aplicada el mismo día |
 
 Después de cada una: `npm run db:types`. Al final, la prueba de RLS con dos
 cuentas (F7).
