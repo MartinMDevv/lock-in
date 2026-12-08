@@ -54,6 +54,23 @@ export function dayOf(instant: Date, timeZone: string): IsoDate {
   return `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}`
 }
 
+/**
+ * El instante en la hora local de la zona, con su desfase y sin milisegundos:
+ * '2026-12-08T13:42:05-03:00'. Es como se lee una fecha en un CSV exportado:
+ * la hora que vio la persona, y aun así un instante exacto.
+ */
+export function localIso(instant: Date, timeZone: string): string {
+  const p = zonedParts(instant, timeZone)
+  const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
+  const offset = Math.round((asIfUtc - Math.floor(instant.getTime() / 1000) * 1000) / 60_000)
+  const sign = offset < 0 ? '-' : '+'
+  const abs = Math.abs(offset)
+  return (
+    `${pad(p.year, 4)}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}:${pad(p.second)}` +
+    `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+  )
+}
+
 /** Minutos desde la medianoche, en la zona dada. Para la línea «ahora». */
 export function minutesOfDay(instant: Date, timeZone: string): number {
   const p = zonedParts(instant, timeZone)

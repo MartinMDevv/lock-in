@@ -3,6 +3,7 @@ import {
   addDays,
   dayOf,
   daysBetween,
+  localIso,
   minutesOfDay,
   minutesToTime,
   startOfDayInstant,
@@ -55,5 +56,19 @@ describe('días en la zona del perfil', () => {
     expect(timeToMinutes('14:30:00')).toBe(870)
     expect(minutesToTime(870)).toBe('14:30')
     expect(minutesToTime(65)).toBe('01:05')
+  })
+})
+
+describe('localIso', () => {
+  it('escribe la hora de la zona con su desfase', () => {
+    const instante = new Date('2026-10-30T01:00:07.250Z')
+    expect(localIso(instante, 'America/Santiago')).toBe('2026-10-29T22:00:07-03:00')
+    expect(localIso(instante, 'UTC')).toBe('2026-10-30T01:00:07+00:00')
+    expect(localIso(instante, 'Asia/Kolkata')).toBe('2026-10-30T06:30:07+05:30')
+  })
+
+  it('vuelve al mismo instante (sin los milisegundos)', () => {
+    const instante = new Date('2026-07-15T16:20:00Z')
+    expect(new Date(localIso(instante, 'America/Santiago')).getTime()).toBe(instante.getTime())
   })
 })
