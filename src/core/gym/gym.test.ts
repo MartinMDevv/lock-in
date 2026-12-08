@@ -10,9 +10,9 @@ import {
   streakDays,
   summarizeSets,
   tenthsToGrams,
-} from './gym'
-import type { SetLike } from './gym'
-import { EXERCISES, missingExercises, ROUTINE_PRESETS } from './presets'
+} from './gym.ts'
+import type { SetLike } from './gym.ts'
+import { EXERCISES, missingExercises, ROUTINE_PRESETS } from './presets.ts'
 
 const serie = (
   workout_id: string,

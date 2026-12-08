@@ -1,5 +1,5 @@
-import { timeToMinutes, weekdayOf } from '../time/day'
-import type { IsoDate } from '../time/day'
+import { timeToMinutes, weekdayOf } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
 
 export interface BlockLike {
   id: string

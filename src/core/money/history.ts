@@ -1,6 +1,6 @@
-import { dayOf, startOfMonth } from '../time/day'
-import type { IsoDate } from '../time/day'
-import type { MovementLike } from './balance'
+import { dayOf, startOfMonth } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
+import type { MovementLike } from './balance.ts'
 
 /**
  * El historial de un sobre, para mirarlo después de archivado (Ajustes ›

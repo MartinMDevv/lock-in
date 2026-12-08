@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvCell, encodeCsv } from './csv'
+import { csvCell, encodeCsv } from './csv.ts'
 
 describe('csvCell', () => {
   it('deja el texto simple tal cual', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { allocateIncome } from './allocate'
-import type { EnvelopeRule } from './types'
+import { allocateIncome } from './allocate.ts'
+import type { EnvelopeRule } from './types.ts'
 
 // Los montos de las pruebas son deliberadamente abstractos.
 // Nunca se usan cifras reales de nadie: este repositorio es público.

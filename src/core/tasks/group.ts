@@ -1,5 +1,5 @@
-import { addDays } from '../time/day'
-import type { IsoDate } from '../time/day'
+import { addDays } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
 
 /** Lo mínimo de una tarea que hace falta para ordenarla y agruparla. */
 export interface TaskLike {

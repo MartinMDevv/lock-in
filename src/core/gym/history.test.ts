@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bestSetLine, sessionLine, sessionsByMonth, sessionsOf } from './history'
-import type { SetLike } from './gym'
+import { bestSetLine, sessionLine, sessionsByMonth, sessionsOf } from './history.ts'
+import type { SetLike } from './gym.ts'
 
 // Pesos y fechas abstractos: este repositorio es público.
 const serie = (workout_id: string, created_at: string, reps: number, kg: number, is_warmup = false): SetLike => ({

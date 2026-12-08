@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupZones, regionOf, utcOffset, zoneLabel } from './zones'
+import { groupZones, regionOf, utcOffset, zoneLabel } from './zones.ts'
 
 describe('zonas horarias en dos pasos', () => {
   const zonas = ['Europe/Madrid', 'America/Santiago', 'America/Argentina/Buenos_Aires', 'America/Lima', 'UTC']

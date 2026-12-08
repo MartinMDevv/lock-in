@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capRatio, capStatus } from './cap'
+import { capRatio, capStatus } from './cap.ts'
 
 // Montos abstractos: el repositorio es público.
 describe('capStatus', () => {

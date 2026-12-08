@@ -1,5 +1,5 @@
-import { addDays, weekdayOf } from '../time/day'
-import type { IsoDate } from '../time/day'
+import { addDays, weekdayOf } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
 
 export type Measure = 'reps_weight' | 'reps' | 'time'
 export type WeightUnit = 'kg' | 'lb'

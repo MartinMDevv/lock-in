@@ -1,5 +1,5 @@
-import { allocateIncome } from './allocate'
-import type { EnvelopeRule, FillRule } from './types'
+import { allocateIncome } from './allocate.ts'
+import type { EnvelopeRule, FillRule } from './types.ts'
 
 /**
  * Los modelos de la guía de la primera vez en Plata. Son filas, no código:

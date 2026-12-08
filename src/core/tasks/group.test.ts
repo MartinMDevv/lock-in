@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { compareTasks, groupByCategory, groupForToday, groupForWeek } from './group'
-import type { TaskLike } from './group'
+import { compareTasks, groupByCategory, groupForToday, groupForWeek } from './group.ts'
+import type { TaskLike } from './group.ts'
 
 const tarea = (id: string, due_on: string | null, extra: Partial<TaskLike> = {}): TaskLike => ({
   id,

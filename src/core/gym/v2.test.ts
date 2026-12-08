@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { SetLike } from './gym'
+import type { SetLike } from './gym.ts'
 import {
   applyRoutineChanges,
   epley,
@@ -22,8 +22,8 @@ import {
   weekStrip,
   weeksMeetingGoal,
   setsPerWeek,
-} from './v2'
-import type { PlanEntry, TimedSet } from './v2'
+} from './v2.ts'
+import type { PlanEntry, TimedSet } from './v2.ts'
 
 const serie = (workout_id: string, kg: number, reps: number, at: string, warm = false): SetLike => ({
   workout_id,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { parseAmount, parsePercent, pressBackspace, pressDigits } from './amount'
-import { balances, expenseStatus, lastExpenseEnvelope, netOf, receivedIn, spendable, spentIn } from './balance'
-import type { MovementLike } from './balance'
-import { buildGuide, essentialGap, exampleIncomes, GUIDE_MODELS, pickModel, setEssential, setIncome, simulateMonth } from './presets'
-import type { GuideModel, GuidePlan } from './presets'
+import { parseAmount, parsePercent, pressBackspace, pressDigits } from './amount.ts'
+import { balances, expenseStatus, lastExpenseEnvelope, netOf, receivedIn, spendable, spentIn } from './balance.ts'
+import type { MovementLike } from './balance.ts'
+import { buildGuide, essentialGap, exampleIncomes, GUIDE_MODELS, pickModel, setEssential, setIncome, simulateMonth } from './presets.ts'
+import type { GuideModel, GuidePlan } from './presets.ts'
 
 const mov = (m: Partial<MovementLike> & Pick<MovementLike, 'kind' | 'amount_minor'>): MovementLike => ({
   envelope_from: null,

@@ -1,4 +1,4 @@
-import type { Allocation, AllocationResult, EnvelopeRule } from './types'
+import type { Allocation, AllocationResult, EnvelopeRule } from './types.ts'
 
 const BASIS_POINTS = 10_000
 

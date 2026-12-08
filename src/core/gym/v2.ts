@@ -1,6 +1,6 @@
-import { addDays, startOfWeek, weekdayOf } from '../time/day'
-import type { IsoDate } from '../time/day'
-import type { Measure, SetLike, WeightUnit } from './gym'
+import { addDays, startOfWeek, weekdayOf } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
+import type { Measure, SetLike, WeightUnit } from './gym.ts'
 
 /**
  * Reglas del Gimnasio v2 (paquete de diseño del 26-nov, traspaso § 2).

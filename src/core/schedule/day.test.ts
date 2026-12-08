@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayStatus, formatDuration, formatIn, occurrencesOn, restOfDay, visibleHours } from './day'
+import { dayStatus, formatDuration, formatIn, occurrencesOn, restOfDay, visibleHours } from './day.ts'
 
 const bloque = (id: string, extra: { valid_from?: string; valid_until?: string | null } = {}) => ({
   id,

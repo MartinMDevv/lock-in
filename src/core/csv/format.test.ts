@@ -7,8 +7,8 @@ import {
   scheduleCsv,
   tasksCsv,
   workoutsCsv,
-} from './format'
-import type { ExerciseLike, RoutineLike } from './format'
+} from './format.ts'
+import type { ExerciseLike, RoutineLike } from './format.ts'
 
 const CLP = { timeZone: 'America/Santiago', currencyDecimals: 0 }
 const USD = { timeZone: 'America/Santiago', currencyDecimals: 2 }

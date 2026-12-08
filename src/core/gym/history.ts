@@ -1,7 +1,7 @@
-import { dayOf, startOfMonth } from '../time/day'
-import type { IsoDate } from '../time/day'
-import { formatSeconds, gramsToTenths, setScore } from './gym'
-import type { Measure, SetLike, WeightUnit } from './gym'
+import { dayOf, startOfMonth } from '../time/day.ts'
+import type { IsoDate } from '../time/day.ts'
+import { formatSeconds, gramsToTenths, setScore } from './gym.ts'
+import type { Measure, SetLike, WeightUnit } from './gym.ts'
 
 /**
  * El historial de un ejercicio, para la hoja ⋯ del selector y para Ajustes ›

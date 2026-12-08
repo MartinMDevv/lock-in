@@ -1,4 +1,4 @@
-import { CAP_WARNING_PERCENT } from './cap'
+import { CAP_WARNING_PERCENT } from './cap.ts'
 
 /** Desde dónde el gasto avisa en ámbar: el mismo 85 % de la barra del tope. */
 const CAP_WARNING_BP = CAP_WARNING_PERCENT * 100

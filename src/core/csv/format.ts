@@ -13,7 +13,7 @@
  *
  * Las medidas corporales y los ajustes no tienen CSV: van solo en el JSON.
  */
-import { localIso } from '../time/day'
+import { localIso } from '../time/day.ts'
 
 /** Si una columna cambia, sube este número y la importación sigue leyendo los archivos viejos. */
 export const CSV_FORMAT_VERSION = 1

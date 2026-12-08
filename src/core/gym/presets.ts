@@ -1,4 +1,4 @@
-import type { Measure } from './gym'
+import type { Measure } from './gym.ts'
 
 /**
  * Las rutinas recomendadas. Como los presets de sobres, son plantillas que

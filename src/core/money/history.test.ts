@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { byMonth, envelopeTotals } from './history'
-import type { MovementLike } from './balance'
+import { byMonth, envelopeTotals } from './history.ts'
+import type { MovementLike } from './balance.ts'
 
 // Montos abstractos: este repositorio es público.
 const mov = (m: Partial<MovementLike> & Pick<MovementLike, 'kind' | 'amount_minor' | 'occurred_at'>): MovementLike => ({

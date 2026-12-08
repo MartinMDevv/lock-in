@@ -10,8 +10,8 @@ import {
   nextWakeAt,
   retryDead,
   wakeUp,
-} from './outbox'
-import type { OutboxEntry } from './outbox'
+} from './outbox.ts'
+import type { OutboxEntry } from './outbox.ts'
 
 const fila = (id: string) => ({ id })
 const newEntry = (id: string, table: string, rows: { id: string }[], drafts: { id: string }[], now: number) => ({

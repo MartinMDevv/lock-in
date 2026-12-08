@@ -12,7 +12,7 @@ import {
   startOfWeek,
   timeToMinutes,
   weekdayOf,
-} from './day'
+} from './day.ts'
 
 describe('días en la zona del perfil', () => {
   it('a las 22:00 en Santiago todavía es hoy, aunque en UTC ya sea mañana', () => {
