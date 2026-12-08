@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { LONG_PRESS_MS, useLongPress } from './long-press'
+import { LONG_PRESS_DELAY_MS, LONG_PRESS_TOTAL_MS, useLongPress } from './long-press'
 
 function Boton({ onLongPress, onClick }: { onLongPress: () => void; onClick: () => void }) {
-  const { handlers } = useLongPress(onLongPress)
+  const { pressing, handlers } = useLongPress(onLongPress)
   return (
-    <button type="button" onClick={onClick} {...handlers}>
+    <button type="button" onClick={onClick} data-pressing={pressing} {...handlers}>
       Sobre
     </button>
   )
@@ -26,7 +26,7 @@ describe('mantener presionado', () => {
     const { boton, onLongPress, onClick } = montar()
 
     fireEvent.pointerDown(boton, { pointerType: 'touch', clientX: 10, clientY: 10 })
-    act(() => vi.advanceTimersByTime(LONG_PRESS_MS - 1))
+    act(() => vi.advanceTimersByTime(LONG_PRESS_TOTAL_MS - 1))
     expect(onLongPress).not.toHaveBeenCalled()
 
     act(() => vi.advanceTimersByTime(1))
@@ -45,7 +45,7 @@ describe('mantener presionado', () => {
     act(() => vi.advanceTimersByTime(400))
     fireEvent.pointerUp(boton, { pointerType: 'touch' })
     fireEvent.click(boton)
-    act(() => vi.advanceTimersByTime(LONG_PRESS_MS))
+    act(() => vi.advanceTimersByTime(LONG_PRESS_TOTAL_MS))
 
     expect(onClick).toHaveBeenCalledOnce()
     expect(onLongPress).not.toHaveBeenCalled()
@@ -57,7 +57,7 @@ describe('mantener presionado', () => {
 
     fireEvent.pointerDown(boton, { pointerType: 'touch', clientX: 10, clientY: 10 })
     fireEvent.pointerMove(boton, { pointerType: 'touch', clientX: 10, clientY: 40 })
-    act(() => vi.advanceTimersByTime(LONG_PRESS_MS))
+    act(() => vi.advanceTimersByTime(LONG_PRESS_TOTAL_MS))
 
     expect(onLongPress).not.toHaveBeenCalled()
   })
@@ -69,6 +69,24 @@ describe('mantener presionado', () => {
     fireEvent.pointerDown(boton, { pointerType: 'touch', clientX: 10, clientY: 10 })
     act(() => vi.advanceTimersByTime(500))
     fireEvent.contextMenu(boton)
+    expect(onLongPress).not.toHaveBeenCalled()
+  })
+
+  it('los primeros 500 ms no muestran nada: al deslizar no parte la animación', () => {
+    vi.useFakeTimers()
+    const { boton, onLongPress } = montar()
+
+    fireEvent.pointerDown(boton, { pointerType: 'touch', clientX: 10, clientY: 10 })
+    act(() => vi.advanceTimersByTime(LONG_PRESS_DELAY_MS - 1))
+    expect(boton).toHaveAttribute('data-pressing', 'false')
+
+    act(() => vi.advanceTimersByTime(1))
+    expect(boton).toHaveAttribute('data-pressing', 'true')
+
+    // Se mueve justo cuando empezó el relleno: se apaga y no dispara.
+    fireEvent.pointerMove(boton, { pointerType: 'touch', clientX: 10, clientY: 40 })
+    expect(boton).toHaveAttribute('data-pressing', 'false')
+    act(() => vi.advanceTimersByTime(LONG_PRESS_TOTAL_MS))
     expect(onLongPress).not.toHaveBeenCalled()
   })
 })

@@ -357,8 +357,8 @@ function TarjetaSobre({
           type="button"
           onClick={onOpen}
           {...handlers}
-          // Mientras se mantiene, la tarjeta se hunde y un relleno rojo la recorre
-          // en 550 ms; si se suelta antes, el relleno se retira y vuelve con un rebote.
+          // Tras medio segundo quieto (LONG_PRESS_DELAY_MS), la tarjeta se hunde y un
+          // relleno rojo la recorre en 550 ms; si se suelta antes, se retira con un rebote.
           className={`relative isolate flex w-full flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface p-4 text-left select-none [-webkit-touch-callout:none] hover:border-line-strong ${
             pressing
               ? 'scale-97 transition-[scale] duration-550 ease-[cubic-bezier(.2,0,.2,1)]'
