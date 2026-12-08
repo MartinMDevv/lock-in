@@ -118,6 +118,15 @@ vi.mock('@/lib/supabase', () => ({
         approveAuthorization: (id: string) =>
           Promise.resolve({ data: { redirect_url: `https://ia.ejemplo.com/callback?code=${id}` }, error: null }),
         denyAuthorization: () => Promise.resolve({ data: { redirect_url: 'https://ia.ejemplo.com/callback?error=access_denied' }, error: null }),
+        listGrants: () =>
+          Promise.resolve({
+            data: [{ client: { id: 'c1', name: 'Claude', uri: '', logo_uri: '' }, scopes: ['email'], granted_at: '2026-12-08T12:00:00Z' }],
+            error: null,
+          }),
+        revokeGrant: (o: { clientId: string }) => {
+          llamadasRpc.push(`revokeGrant ${o.clientId}`)
+          return Promise.resolve({ data: {}, error: null })
+        },
       },
     },
     from: consultaSimulada,
@@ -1027,8 +1036,35 @@ describe('cáscara', () => {
     // Sin la cáscara: no hay barra de áreas.
     expect(screen.queryByRole('link', { name: 'Plata' })).not.toBeInTheDocument()
 
+    // Parte en «Solo leer»; la persona elige control total.
+    expect(screen.getByRole('radio', { name: 'Solo leer' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Control total' }))
     await userEvent.click(screen.getByRole('button', { name: 'Permitir' }))
     await waitFor(() => expect(salidas).toEqual(['https://ia.ejemplo.com/callback?code=auth-1']))
+    // El nivel quedó guardado antes de volver a la IA.
+    expect(inserts).toContainEqual({
+      tabla: 'mcp_grants',
+      fila: { user_id: 'usuario-1', client_id: 'c1', level: 'full' },
+    })
+  })
+
+  it('Conexiones lista las IA con su nivel, lo cambia y quita el acceso con confirmación', async () => {
+    filas = { mcp_grants: [{ client_id: 'c1', level: 'write' }] }
+    window.history.pushState({}, '', '/settings/connections')
+    render(<App />)
+
+    expect(await screen.findByText('Claude')).toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: 'Leer y anotar' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Solo leer' }))
+    await waitFor(() =>
+      expect(inserts).toContainEqual({ tabla: 'mcp_grants', fila: { user_id: 'usuario-1', client_id: 'c1', level: 'read' } }),
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar acceso' }))
+    expect(llamadasRpc).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, quitarle el acceso a Claude' }))
+    await waitFor(() => expect(llamadasRpc).toEqual(['revokeGrant c1']))
+    await waitFor(() => expect(escrituras).toContain('delete mcp_grants'))
   })
 
   it('MCP: sin sesión pide entrar y, al volver de Google, regresa a la pantalla de permiso', async () => {

@@ -6,6 +6,10 @@ import { leaveTo } from '@/lib/leave'
 import { useAuth } from '@/features/auth/auth-context'
 import { Button } from '@/components/ui/Button'
 import { LogoMark } from '@/components/ui/LogoMark'
+import { Segmented } from '@/components/ui/Segmented'
+import { saveMcpLevel } from '@/features/settings/connections'
+import { DEFAULT_MCP_LEVEL, MCP_LEVELS } from '@/features/settings/mcp-levels'
+import type { McpLevel } from '@/features/settings/mcp-levels'
 
 /** Lo que piden los permisos de OIDC, en palabras. Supabase no deja inventar otros. */
 const SCOPES: Record<string, string> = {
@@ -14,12 +18,6 @@ const SCOPES: Record<string, string> = {
   profile: 'Ver tu nombre',
   phone: 'Ver tu teléfono',
 }
-
-/** Lo que una IA conectada puede hacer, según las herramientas del MCP (D39, `docs/MCP.md`). */
-const PODRA = [
-  'Leer tu día, tus sobres, tus tareas, tu horario y tu progreso en el gimnasio',
-  'Anotar gastos, tareas y sesiones de gimnasio',
-]
 
 /**
  * La pantalla de permiso del servidor MCP (D39, paso M2 de `docs/MCP.md`).
@@ -36,6 +34,8 @@ export function ConsentPage() {
   const { session } = useAuth()
   const [decidiendo, setDecidiendo] = useState<'approve' | 'deny' | null>(null)
   const [fallo, setFallo] = useState(false)
+  // Parte en lo mínimo: la persona sube el nivel si quiere (D39).
+  const [nivel, setNivel] = useState<McpLevel>(DEFAULT_MCP_LEVEL)
 
   const detalle = useQuery({
     queryKey: ['oauth-authorization', id],
@@ -59,6 +59,16 @@ export function ConsentPage() {
     if (!id) return
     setDecidiendo(decision)
     setFallo(false)
+    // El nivel se guarda antes de permitir: así el primer token ya nace con él.
+    if (decision === 'approve' && detalle.data) {
+      try {
+        await saveMcpLevel(session?.user.id ?? '', detalle.data.client.id, nivel)
+      } catch {
+        setDecidiendo(null)
+        setFallo(true)
+        return
+      }
+    }
     const { data, error } =
       decision === 'approve'
         ? await supabase.auth.oauth.approveAuthorization(id)
@@ -73,6 +83,7 @@ export function ConsentPage() {
   }
 
   const d = detalle.data
+  const datos = (d?.scope ?? '').split(' ').flatMap((s) => (SCOPES[s] ? [SCOPES[s]] : []))
   let host = ''
   try {
     host = d ? new URL(d.redirect_uri).host : ''
@@ -111,23 +122,25 @@ export function ConsentPage() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-line bg-surface p-4">
-              <p className="mb-2 text-body-sm font-medium">Podrá</p>
-              <ul className="list-disc space-y-1 pl-5 text-body-sm text-ink-muted">
-                {PODRA.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-                {d.scope
-                  .split(' ')
-                  .filter((s) => s in SCOPES)
-                  .map((s) => (
-                    <li key={s}>{SCOPES[s]}</li>
-                  ))}
-              </ul>
+            <div className="flex flex-col gap-2">
+              <p className="text-body-sm font-medium">¿Qué puede hacer?</p>
+              <Segmented label="Qué puede hacer" options={MCP_LEVELS} value={nivel} onChange={setNivel} />
+              <p className="text-caption text-ink-muted">{MCP_LEVELS.find((l) => l.value === nivel)?.detail}</p>
             </div>
+
+            {datos.length > 0 && (
+              <div className="rounded-2xl border border-line bg-surface p-4">
+                <p className="mb-2 text-body-sm font-medium">Además verá</p>
+                <ul className="list-disc space-y-1 pl-5 text-body-sm text-ink-muted">
+                  {datos.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <p className="text-caption text-ink-faint">
-              Solo ve lo tuyo: la base no le deja ver ni tocar los datos de otras personas. Las herramientas de Lock In
-              para la IA no editan ni borran.
+              Solo ve lo tuyo: la base no le deja ver ni tocar los datos de otras personas. Cambias el nivel o le
+              quitas el acceso cuando quieras en Ajustes › Conexiones.
             </p>
 
             {fallo && (

@@ -23,6 +23,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { ArchivedPage } from '@/features/settings/ArchivedPage'
 import { ExportPage } from '@/features/settings/ExportPage'
 import { DeleteAccountPage } from '@/features/settings/DeleteAccountPage'
+import { ConnectionsPage } from '@/features/settings/ConnectionsPage'
 import { ConsentPage } from '@/features/oauth/ConsentPage'
 
 const queryClient = createQueryClient()
@@ -70,6 +71,7 @@ function Rutas() {
           <Route path="settings" element={<SettingsPage />} />
           <Route path="settings/archived" element={<ArchivedPage />} />
           <Route path="settings/export" element={<ExportPage />} />
+          <Route path="settings/connections" element={<ConnectionsPage />} />
           <Route path="settings/delete-account" element={<DeleteAccountPage />} />
           {/* Cualquier otra cosa vuelve a Hoy: con tan pocas rutas fijas, una
               pantalla de "no encontrado" sería más ruido que ayuda. */}

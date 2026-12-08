@@ -11,6 +11,7 @@ const SECCIONES = [
   { id: 'apariencia', label: 'Apariencia', to: '/settings#apariencia' },
   { id: 'gimnasio', label: 'Gimnasio', to: '/settings#gimnasio' },
   { id: 'archivados', label: 'Archivados', to: '/settings/archived' },
+  { id: 'conexiones', label: 'Conexiones', to: '/settings/connections' },
   { id: 'exportar', label: 'Exportar', to: '/settings/export' },
 ] as const
 

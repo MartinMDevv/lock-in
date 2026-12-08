@@ -33,6 +33,7 @@ const TABLES = {
   exercises: { name: 'ejercicios', deletable: false },
   routines: { name: 'rutinas', deletable: false },
   routine_exercises: { name: 'ejercicios en rutinas', deletable: true },
+  mcp_grants: { name: 'IA conectadas', deletable: true },
 } satisfies Record<CappedTable, { name: string; deletable: boolean }>
 
 const rowCapError = z.object({

@@ -124,9 +124,19 @@ export function SettingsPage() {
           </Link>
         </section>
 
-        {/* En el escritorio, Exportar también está en la lista de secciones. */}
-        <section className="lg:hidden">
+        {/* En el escritorio, Conexiones y Exportar también están en la lista de secciones. */}
+        <section className="space-y-2 lg:hidden">
           <Titulo>Tus datos</Titulo>
+          <Link
+            to="/settings/connections"
+            className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
+          >
+            <span>
+              <span className="block text-body-sm font-medium">Conexiones</span>
+              <span className="block text-caption text-ink-faint">Las IA que usan tu Lock In y qué puede hacer cada una</span>
+            </span>
+            <span aria-hidden="true" className="text-ink-faint">›</span>
+          </Link>
           <Link
             to="/settings/export"
             className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
