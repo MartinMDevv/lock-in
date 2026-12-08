@@ -47,34 +47,61 @@ IA de la persona ──(1) pide herramientas──► Edge Function «mcp»
 | Edge Function `mcp` | `supabase/functions/mcp/index.ts` | `@modelcontextprotocol/server` + `@supabase/server`: `withOAuthProtectedResource()` publica los metadatos (RFC 9728) y responde 401 con `WWW-Authenticate`; `withSupabase({ auth: 'user' })` verifica el token contra el JWKS y entrega un cliente con la sesión de la persona. Se despliega con `--no-verify-jwt` porque la verificación la hace ella (el gateway rechazaría el primer pedido, que va sin token) |
 | Reglas de las herramientas | `supabase/functions/mcp/` | Lo que hoy vive en `src/core/` (saldos, reparto, Hoy) se importa desde ahí: `core/` es TypeScript puro y Deno lo lee igual. Así la IA y la app calculan lo mismo |
 | Pantalla de permiso | `src/features/oauth/ConsentPage.tsx` | Ruta `/oauth/consent`, fuera de la cáscara. Sin sesión, pide entrar con Google y vuelve a la misma URL |
-| Conexiones | Ajustes › Conexiones | Lista las IA con permiso (`getUserGrants()`) y las revoca (`revokeGrant()`), que borra sus refresh tokens |
+| Conexiones | Ajustes › Conexiones | Lista las IA con permiso (`listGrants()`) y las revoca (`revokeGrant()`), que borra sus refresh tokens |
+
+## Los tres niveles
+
+Cada persona elige, para cada IA, qué puede hacer. Se elige en la pantalla de
+permiso (parte en *Solo leer*) y se cambia en **Ajustes › Conexiones**.
+
+| Nivel | `mcp_grants.level` | Puede |
+|---|---|---|
+| Solo leer | `read` | Leer todo lo suyo |
+| Leer y anotar | `write` | Además crear filas |
+| Control total | `full` | Además editar y borrar, como en la app |
+
+**Lo hace cumplir la base** (migración 12), porque con el token la IA podría
+hablarle directo a la API y saltarse la función:
+
+- `public.mcp_allows(acción)`: con una sesión normal de la app (el JWT no trae
+  `client_id`) siempre es verdadero; con el token de una IA, mira su nivel en
+  `mcp_grants`. Sin fila, solo lee.
+- Cada una de las 15 tablas gana tres políticas **restrictivas** (insert,
+  update, delete) que llaman a `mcp_allows`. Las restrictivas se suman con AND
+  a las de siempre: la app no nota nada.
+- Una IA nunca cambia niveles (`mcp_allows('admin')` es falso para ella) ni
+  borra la cuenta (`delete_my_account` la rechaza). Exportar tampoco se
+  delega: no hay herramienta para eso.
+- Probado en un Postgres temporal y en `scripts/rls-check.sql` (137 pruebas).
 
 ## Las herramientas de la v1
 
-Solo **leer y crear**, igual que lo anotado sin señal (D24). Editar, borrar
-y repartir un ingreso quedan fuera de la v1: una IA que se equivoca creando
-algo se arregla con un toque en la app; una que borra, no.
+Todas aparecen siempre; si el nivel no alcanza, la base rechaza y la
+herramienta lo explica («se cambia en Ajustes › Conexiones»).
 
-| Herramienta | Tipo | Qué devuelve o hace |
+| Herramienta | Nivel | Qué hace |
 |---|---|---|
-| `resumen_de_hoy` | Leer | Lo mismo que la pantalla Hoy: bloques del día, tareas que vencen, si toca entrenar y lo disponible |
-| `sobres` | Leer | Cada sobre activo con su disponible, su tope y su meta (`core/money/balance.ts`) |
-| `movimientos` | Leer | Movimientos entre dos fechas, opcionalmente de un sobre |
-| `tareas_pendientes` | Leer | Pendientes por día de vencimiento, con categoría |
-| `horario_del_dia` | Leer | Los bloques de un día (`core/schedule/day.ts`) |
-| `progreso_gimnasio` | Leer | Sesiones recientes y récords por ejercicio |
-| `anotar_gasto` | Crear | Monto, sobre (por nombre, como en el CSV), nota y fecha opcional |
-| `crear_tarea` | Crear | Título, vence, categoría y prioridad |
-| `anotar_sesion` | Crear | Una sesión con sus series, con los ejercicios por nombre |
+| `sobres` | Leer | Cada sobre activo con saldo, gastado del mes, tope, disponible y meta |
+| `movimientos` | Leer | Movimientos entre dos días, opcionalmente de un sobre |
+| `tareas` | Leer | Pendientes (o también completadas), con categoría y vencimiento |
+| `horario_del_dia` | Leer | Los bloques de un día |
+| `gimnasio` | Leer | Sesiones recientes con sus series |
+| `anotar_gasto` | Anotar | Monto, sobre por nombre, nota y fecha opcional |
+| `crear_tarea` | Anotar | Título, vence, hora, categoría, prioridad y notas |
+| `anotar_sesion` | Anotar | Una sesión terminada con sus series, ejercicios por nombre |
+| `completar_tarea` | Control total | Completar o volver a pendiente |
+| `editar_tarea` | Control total | Título, vence, prioridad, notas. Devuelve cómo estaba |
+| `editar_movimiento` | Control total | Monto, nota, fecha. Devuelve cómo estaba |
 
-Los nombres y formatos son los del CSV ([`FORMATO_CSV.md`](FORMATO_CSV.md)):
-sobres y ejercicios por nombre, montos sin miles, fechas con desfase.
+**v1.1:** borrar y archivar (con confirmación), ingresos con reparto,
+transferencias, sobres, horario, rutinas y Ajustes. Un registro de actividad
+con Deshacer en la app es idea aparte: ocupa espacio en la base.
 
-**El límite es de la herramienta, no del token.** Con el token, una IA podría
-hablarle directo a la API de Supabase y editar o borrar como en la app: son
-sus propios datos y RLS sigue mandando. Si hiciera falta cerrar eso, las
-políticas pueden pedir `(auth.jwt() ->> 'client_id') is null` en update y
-delete (una migración); por ahora no se hace.
+Los nombres y formatos son los del CSV ([`FORMATO_CSV.md`](FORMATO_CSV.md)).
+
+**Pendiente:** las cuentas de `sobres` (saldo, disponible) están repetidas en
+la función; `core/money/balance.ts` no se importa todavía porque sus imports
+sin extensión no los lee Deno. Unificarlas es parte de M4.
 
 ## Lo que hay que configurar (una vez, en el panel)
 
@@ -99,9 +126,9 @@ tiene y pisaría la configuración del panel.
 | M0 | Este diseño + D39 | ✅ 8-dic |
 | M1 | Configuración del panel (llaves y servidor OAuth) | ⬜ la hace el autor |
 | M2 | Pantalla de permiso `/oauth/consent` + volver a ella tras el login (`lib/after-login.ts`) | ✅ 8-dic, con pruebas; se ve de verdad recién con M1 y M3 |
-| M3 | Edge Function `mcp` con una herramienta (`sobres`) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⬜ |
+| M3 | Edge Function `mcp` (escrita el 8-dic con las 11 herramientas de la v1, falta revisar tipos con Deno y desplegarla) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⬜ |
 | M4 | El resto de las herramientas, con pruebas de sus reglas | ⬜ |
-| M5 | Ajustes › Conexiones (ver y revocar) | ⬜ |
+| M5 | Ajustes › Conexiones (nivel por IA y quitar acceso) + migración 12 | 🚧 8-dic: escrito y probado; la migración espera el push del autor |
 | M6 | Política de privacidad que nombre el MCP (con la F11) | ⬜ |
 
 ## Límites conocidos

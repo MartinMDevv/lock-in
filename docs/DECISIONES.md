@@ -498,8 +498,19 @@ Decidida el 8-dic-2026, a pedido del autor. El diseño va en `docs/MCP.md`.
 - **Entra con la cuenta de la persona**, por OAuth y una pantalla de permiso en
   la app. Las consultas van con su token: RLS y los topes por cuenta (migración
   8) se aplican igual que en la app. Nunca `service_role`.
-- **La v1 solo lee y crea**, igual que lo que se anota sin señal (D24). Editar,
-  borrar y repartir un ingreso quedan para después.
+- **Tres niveles, que elige la persona para cada IA** (cambio del 8-dic, a
+  pedido del autor: «que con el MCP uno pueda manejar la app entera si
+  quiere»): *Solo leer*, *Leer y anotar* (crea) y *Control total* (además
+  edita y borra, como en la app). Se elige al dar permiso y se cambia en
+  Ajustes › Conexiones. Sin elegir, solo lee.
+- **El nivel lo hace cumplir la base**, no la función: el token de la IA sirve
+  también contra la API directa. Migración 12: tabla `mcp_grants` y tres
+  políticas *restrictivas* por tabla que, solo para tokens con `client_id`,
+  piden el nivel. Una IA nunca cambia niveles ni borra la cuenta.
+- **v1** trae leer, anotar y editar (cada edición devuelve cómo estaba antes,
+  para que la IA misma pueda deshacer). **v1.1**: herramientas de borrar y
+  archivar, con confirmación. Un registro de actividad con Deshacer en la app
+  queda como idea: ocupa espacio en la base y se decide después.
 - Gratis, como todo lo de la v1 (D40).
 
 ### D40 · Lock In Pro suma, nunca quita
