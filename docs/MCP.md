@@ -93,15 +93,29 @@ herramienta lo explica («se cambia en Ajustes › Conexiones»).
 | `editar_tarea` | Control total | Título, vence, prioridad, notas. Devuelve cómo estaba |
 | `editar_movimiento` | Control total | Monto, nota, fecha. Devuelve cómo estaba |
 
-**v1.1:** borrar y archivar (con confirmación), ingresos con reparto,
-transferencias, sobres, horario, rutinas y Ajustes. Un registro de actividad
-con Deshacer en la app es idea aparte: ocupa espacio en la base.
+### v1.1 (escrita el 8-dic)
+
+| Herramienta | Nivel | Qué hace |
+|---|---|---|
+| `registrar_ingreso` | Anotar | Reparte con `core/money/allocate.ts`, igual que la app. `solo_ver` muestra el reparto sin guardar |
+| `crear_sobre` | Anotar | Nombre, regla (fijo, porcentaje, resto), valor y tope |
+| `crear_bloque_horario` | Anotar | Título, lugar, días, horas y vigencia |
+| `editar_sobre` | Control total | Nombre, tope y meta. Devuelve cómo estaba |
+| `archivar_sobre` | Control total | Archivar o restaurar; solo con saldo cero (mover el saldo se hace en la app) |
+| `borrar_tarea`, `borrar_movimiento`, `borrar_sesion`, `borrar_bloque_horario` | Control total | **En dos pasos:** sin `confirmar` describen lo que borrarían; la IA se lo muestra a la persona y recién con su sí llama con `confirmar: true`. Van marcadas `destructiveHint` para que el cliente también pida permiso. Un ingreso repartido se borra entero |
+
+**Fuera a propósito:** transferir entre sobres (es «Transferir general», que
+la app tampoco tiene todavía), rutinas, Ajustes, exportar y borrar la cuenta.
+Un registro de actividad con Deshacer en la app es idea aparte: ocupa espacio
+en la base.
 
 Los nombres y formatos son los del CSV ([`FORMATO_CSV.md`](FORMATO_CSV.md)).
 
-**Pendiente:** las cuentas de `sobres` (saldo, disponible) están repetidas en
-la función; `core/money/balance.ts` no se importa todavía porque sus imports
-sin extensión no los lee Deno. Unificarlas es parte de M4.
+**Las reglas son las de la app:** la función importa `src/core` (saldos,
+tope, reparto, días) tal cual; por eso los imports de `core/` llevan `.ts`.
+`supabase/functions/mcp/deno.json` evita que Deno use el `node_modules` del
+repo. Revisar tipos: `deno check --config supabase/functions/mcp/deno.json
+supabase/functions/mcp/index.ts`.
 
 ## Lo que hay que configurar (una vez, en el panel)
 
@@ -127,7 +141,7 @@ tiene y pisaría la configuración del panel.
 | M1 | Configuración del panel (llaves y servidor OAuth) | ⬜ la hace el autor |
 | M2 | Pantalla de permiso `/oauth/consent` + volver a ella tras el login (`lib/after-login.ts`) | ✅ 8-dic, con pruebas; se ve de verdad recién con M1 y M3 |
 | M3 | Edge Function `mcp` (escrita el 8-dic con las 11 herramientas de la v1, falta revisar tipos con Deno y desplegarla) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⬜ |
-| M4 | El resto de las herramientas, con pruebas de sus reglas | ⬜ |
+| M4 | El resto de las herramientas (v1 y v1.1: 20 en total) | 🚧 8-dic: escritas y con tipos revisados; se prueban de verdad al desplegar |
 | M5 | Ajustes › Conexiones (nivel por IA y quitar acceso) + migración 12 | 🚧 8-dic: escrito y probado; la migración espera el push del autor |
 | M6 | Política de privacidad que nombre el MCP (con la F11) | ⬜ |
 
