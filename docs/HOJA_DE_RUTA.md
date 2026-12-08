@@ -72,7 +72,7 @@ Horario, Tareas y Plata va después de implementar.
 
 | # | Qué | Fase | Por qué en este lugar |
 |:---:|---|:---:|---|
-| 1 | **Exportar**: CSV por área y JSON completo (D25) | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
+| 1 | ✅ **Exportar**: CSV por área y JSON completo (D25), 8-dic | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
 | 2 | **Borrar mi cuenta** + fórmulas en CSV, `npm audit`, *Advisors* y el trigger `display_name` → `full_name` | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
 | 3 | **Base de Edge Functions**: carpeta, despliegue y pruebas, más `docs/MCP.md` | F8 | La comparten el MCP y Google Calendar: se arma una vez |
 | 4 | **Servidor MCP v1** (D39): OAuth, pantalla de permiso, herramientas de leer y crear | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
@@ -249,11 +249,11 @@ una forma rápida de que se desinstale.
 *Termina cuando se carga un mes completo de gastos desde un CSV en menos de un
 minuto, y exportar e importar devuelve lo mismo.*
 
-- [ ] `docs/FORMATO_CSV.md`: una plantilla por área (columnas, tipos, ejemplos) **y un texto listo para pedírselo a una IA**: *«hazme un CSV con este formato con mis gastos de septiembre»*.
+- [x] [`FORMATO_CSV.md`](FORMATO_CSV.md): una plantilla por área (columnas, tipos, ejemplos) **y un texto listo para pedírselo a una IA** (8-dic, versión 1 en `core/csv/format.ts`).
 - [ ] El lector de CSV en `core/`, puro y con pruebas: valida cada fila con Zod y devuelve las válidas y los errores con su número de fila.
 - [ ] Pantalla de importación: elegir área → subir → **vista previa** con errores → confirmar.
 - [ ] Deshacer una importación desde Ajustes: borra su fila de `imports` y, con ella, solo lo que trajo.
-- [ ] Exportar por área en el mismo formato, más el JSON completo (D25).
+- [x] Exportar por área en el mismo formato, más el JSON completo (D25). 8-dic: **Ajustes › Exportar** (`/settings/export`), los archivos se arman en el navegador con la sesión de la persona; cinco CSV (movimientos, tareas, horario, rutinas, sesiones) con BOM y el JSON de las 15 tablas. **Falta probarlo en el teléfono.**
 - [ ] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales.
 
 ## F7 · Seguridad y protección de datos
@@ -271,7 +271,7 @@ cuentas no logra ver nada de la otra.*
 - [x] La caché de una cuenta se borra al cerrar sesión o al entrar otra (28-oct, `AuthProvider` + 3 pruebas).
 - [ ] `npm audit` sin vulnerabilidades altas.
 - [ ] **Borrar mi cuenta** desde Ajustes, con **doble confirmación** (D30): primero se ofrece exportar y se avisa qué se pierde, después se escribe «BORRAR».
-- [ ] Que un CSV importado no pueda colar fórmulas al exportarlo (`=`, `+`, `-`, `@` al inicio de una celda).
+- [x] Que un CSV no pueda colar fórmulas al exportarlo (`=`, `+`, `-`, `@` al inicio de una celda): salen con un apóstrofo adelante (`core/csv/csv.ts`, 8-dic). La importación tiene que quitarlo.
 
 ## F8 · Profundidad, según el uso
 

@@ -17,7 +17,7 @@ src/
 │   ├── tasks/       agrupar y ordenar tareas por día o categoría
 │   ├── time/        días 'AAAA-MM-DD' en la zona del perfil
 │   ├── sync/        la cola sin señal: qué falla se reintenta, orden, esperas, DLQ
-│   └── csv/         leer y validar importaciones           (se crea en F6)
+│   └── csv/         el formato CSV (FORMATO_CSV.md): escribir para exportar; leer y validar al importar
 │
 ├── lib/           ← Infraestructura
 │   ├── env.ts       variables de entorno validadas con Zod al arrancar
@@ -26,6 +26,7 @@ src/
 │   ├── clock.ts     la hora actual, que se renueva sola
 │   ├── optimistic.ts cambios que se ven al instante y vuelven atrás si fallan
 │   ├── row-cap.ts   el error de tope de la base (LKCAP) a un mensaje en español
+│   ├── download.ts  descargar un texto como archivo, armado en el navegador
 │   ├── kv.ts        el almacén del teléfono (IndexedDB; memoria en las pruebas)
 │   ├── persist.ts   la caché de TanStack guardada en el teléfono, por cuenta
 │   ├── outbox.ts    la cola de lo creado sin señal: guarda, envía y reintenta
