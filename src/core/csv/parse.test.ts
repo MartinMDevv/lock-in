@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { csvCell, encodeCsv } from './csv.ts'
+import { detectSeparator, parseCsv, uncell } from './parse.ts'
+
+describe('parseCsv', () => {
+  it('lee lo que escribe la exportación, ida y vuelta', () => {
+    const filas = [
+      ['Almuerzo, con postre', 'dijo "hola"', 'línea 1\nlínea 2'],
+      ['simple', '', '12.50'],
+    ]
+    const texto = '﻿' + encodeCsv(['a', 'b', 'c'], filas)
+    const leido = parseCsv(texto)
+    expect(leido.separator).toBe(',')
+    expect(leido.header).toEqual(['a', 'b', 'c'])
+    expect(leido.rows.map((r) => r.cells)).toEqual(filas)
+  })
+
+  it('numera las filas por su línea en el archivo, aunque una celda traiga saltos', () => {
+    const leido = parseCsv('a,b\r\n"uno\ndos",x\r\n\r\ntres,y\r\n')
+    expect(leido.rows.map((r) => r.line)).toEqual([2, 5])
+  })
+
+  it('acepta punto y coma, como guarda Excel en español', () => {
+    const leido = parseCsv('Fecha;Monto\n2026-12-01;12,50\n')
+    expect(leido.separator).toBe(';')
+    expect(leido.header).toEqual(['fecha', 'monto'])
+    expect(leido.rows[0]?.cells).toEqual(['2026-12-01', '12,50'])
+  })
+
+  it('salta las filas vacías y las que solo tienen separadores', () => {
+    expect(parseCsv('a,b\n,\n\n1,2').rows).toHaveLength(1)
+  })
+
+  it('un archivo vacío no tiene encabezado ni filas', () => {
+    expect(parseCsv('')).toEqual({ separator: ',', header: [], rows: [] })
+  })
+})
+
+describe('detectSeparator', () => {
+  it('no cuenta lo que va entre comillas', () => {
+    expect(detectSeparator('"a;b;c",d\n')).toBe(',')
+    expect(detectSeparator('"a,b,c";d;e\n')).toBe(';')
+  })
+})
+
+describe('uncell', () => {
+  it('quita el apóstrofo que puso la exportación', () => {
+    expect(uncell(csvCell('-20% en la feria'))).toBe('-20% en la feria')
+    expect(uncell(csvCell('=SUMA(A1)'))).toBe('=SUMA(A1)')
+  })
+
+  it('deja los apóstrofos que son texto', () => {
+    expect(uncell("'90s")).toBe("'90s")
+    expect(uncell('normal')).toBe('normal')
+  })
+})
