@@ -1,0 +1,8 @@
+{
+  "nodeModulesDir": "none",
+  "tasks": {
+    "login": "deno run --allow-net --allow-env --allow-read --allow-write --allow-run --env-file=../.env main.ts login",
+    "serve": "deno run --allow-net --allow-env --allow-read --allow-write main.ts serve",
+    "logout": "deno run --allow-env --allow-read --allow-write main.ts logout"
+  }
+}

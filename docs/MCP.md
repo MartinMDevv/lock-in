@@ -117,6 +117,29 @@ tope, reparto, días) tal cual; por eso los imports de `core/` llevan `.ts`.
 repo. Revisar tipos: `deno check --config supabase/functions/mcp/deno.json
 supabase/functions/mcp/index.ts`.
 
+## MCP local (en el PC, sin invocaciones)
+
+Para Claude Code, Codex, Cursor o Claude Desktop hay una segunda entrada,
+`mcp-local/main.ts`, con **las mismas herramientas** (`supabase/functions/mcp/tools.ts`).
+Corre en el PC de la persona, se conecta por stdio y le habla directo a la
+base con su token: no pasa por la Edge Function y no gasta invocaciones.
+
+- `login` (una vez): se registra solo como app de OAuth («Lock In local»),
+  abre el navegador en la pantalla de permiso y guarda la sesión en
+  `~/.config/lock-in-mcp/session.json` (solo legible por la persona). La
+  vuelta llega a `http://127.0.0.1:8976/callback`.
+- `serve`: lo que corre la IA. Renueva el token solo.
+- RLS y el nivel funcionan igual: el token es de OAuth y trae su `client_id`.
+  Se quita el acceso en Ajustes › Conexiones o con `logout`.
+
+```sh
+cd mcp-local && deno task login                       # una vez
+claude mcp add lock-in -- deno task --cwd <ruta del repo>/mcp-local serve
+```
+
+Por ahora se corre desde el repo. Para que lo use cualquiera, falta
+publicarlo como paquete (`npx`), con la dirección del proyecto incluida.
+
 ## Lo que hay que configurar (una vez, en el panel)
 
 1. **Llaves de firma asimétricas** (*Settings › JWT signing keys*): «Migrate
