@@ -104,8 +104,28 @@ herramienta lo explica («se cambia en Ajustes › Conexiones»).
 | `archivar_sobre` | Control total | Archivar o restaurar; solo con saldo cero (mover el saldo se hace en la app) |
 | `borrar_tarea`, `borrar_movimiento`, `borrar_sesion`, `borrar_bloque_horario` | Control total | **En dos pasos:** sin `confirmar` describen lo que borrarían; la IA se lo muestra a la persona y recién con su sí llama con `confirmar: true`. Van marcadas `destructiveHint` para que el cliente también pida permiso. Un ingreso repartido se borra entero |
 
+### v1.2 (9-dic): rutinas y ejercicios
+
+Pedido del autor: armar y cambiar la rutina del gimnasio desde la IA. No pide
+migración: las tablas, RLS y los niveles (migración 12) ya cubrían
+`exercises`, `routines` y `routine_exercises`.
+
+| Herramienta | Nivel | Qué hace |
+|---|---|---|
+| `ejercicios` | Leer | El catálogo: nombre, medida (`peso_y_reps`, `reps`, `tiempo`), grupo muscular y equipo |
+| `rutinas` | Leer | Cada rutina con sus ejercicios en orden (series, reps o segundos, descanso, calentamiento) y sus días |
+| `crear_ejercicio` | Anotar | Nombre, medida, grupo muscular y equipo (`libre`/`maquina`, solo con peso). Si el nombre está archivado, manda a Ajustes › Archivados |
+| `crear_rutina` | Anotar | Nombre, ejercicios por nombre con su objetivo y, opcional, días con hora. Sin valores, los de la app al agregar un ejercicio: 3 series, 10 reps o 45 s, el descanso de Ajustes › Gimnasio, 0 calentamientos |
+| `editar_rutina` | Control total | Nombre, lista completa de ejercicios (las filas del mismo ejercicio conservan su id, como `useSaveRoutine`) y días (`[]` la saca del Horario). Devuelve cómo estaba |
+| `archivar_rutina` | Control total | Archivar o restaurar. Las rutinas no se borran (D30) |
+| `anotar_sesion` | Anotar | Gana `rutina` (opcional): sin ella la sesión es libre |
+
+Los días son horarios del bloque «Gimnasio» que apuntan a la rutina (D22), con
+la misma lógica que `useSetRoutineDays`: si el bloque no existe se crea.
+
 **Fuera a propósito:** transferir entre sobres (es «Transferir general», que
-la app tampoco tiene todavía), rutinas, Ajustes, exportar y borrar la cuenta.
+la app tampoco tiene todavía), editar o archivar ejercicios (se hace desde el
+selector de la app), Ajustes, exportar y borrar la cuenta.
 Un registro de actividad con Deshacer en la app es idea aparte: ocupa espacio
 en la base.
 
@@ -164,7 +184,7 @@ tiene y pisaría la configuración del panel.
 | M1 | Configuración del panel (llaves y servidor OAuth) | ⬜ la hace el autor |
 | M2 | Pantalla de permiso `/oauth/consent` + volver a ella tras el login (`lib/after-login.ts`) | ✅ 8-dic, con pruebas; se ve de verdad recién con M1 y M3 |
 | M3 | Edge Function `mcp` (escrita el 8-dic con las 11 herramientas de la v1, falta revisar tipos con Deno y desplegarla) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⬜ |
-| M4 | El resto de las herramientas (v1 y v1.1: 20 en total) | 🚧 8-dic: escritas y con tipos revisados; se prueban de verdad al desplegar |
+| M4 | El resto de las herramientas (v1, v1.1 y v1.2: 26 en total) | 🚧 8-dic: escritas y con tipos revisados; se prueban de verdad al desplegar |
 | M5 | Ajustes › Conexiones (nivel por IA y quitar acceso) + migración 12 | 🚧 8-dic: escrito y probado; la migración espera el push del autor |
 | M6 | Política de privacidad que nombre el MCP (con la F11) | ⬜ |
 

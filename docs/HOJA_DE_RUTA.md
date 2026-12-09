@@ -75,7 +75,7 @@ Horario, Tareas y Plata va después de implementar.
 | 1 | ✅ **Exportar**: CSV por área y JSON completo (D25), 8-dic | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
 | 2 | ✅ **Borrar mi cuenta** + fórmulas en CSV y `npm audit`, 8-dic. El trigger `full_name` ya estaba (3-nov); faltan los *Advisors* | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
 | 3 | 🚧 **Base de Edge Functions**: carpeta, despliegue y pruebas, más [`MCP.md`](MCP.md) (escrito el 8-dic) | F8 | La comparten el MCP y Google Calendar: se arma una vez |
-| 4 | 🚧 **Servidor MCP v1 y v1.1** (D39): pantalla de permiso, niveles y Conexiones ✅ en producción; función con 20 herramientas escrita. Falta el panel (M1) y desplegar | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
+| 4 | 🚧 **Servidor MCP v1 y v1.1** (D39): pantalla de permiso, niveles y Conexiones ✅ en producción; función con 26 herramientas escrita (v1.2 con rutinas y ejercicios, 9-dic). Falta el panel (M1) y desplegar | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
 | 5 | 🚧 **Importar** CSV: formato, lector en `core/`, vista previa y deshacer. Movimientos y tareas ✅ 8-dic; faltan horario, rutinas y sesiones | F6 | Independiente; puede adelantarse |
 | 6 | **Google Calendar C0–C7** (D38) | F8 | Lo más grande; reutiliza lo del paso 3 |
 | 7 | **Atajos de teclado** y **dashboards por mes** | F8 | De a poco, entre lo grande. Los cálculos quedan en `core/`, listos para extenderse en la F13 |

@@ -78,7 +78,10 @@ const PRIORITY = ['normal', 'alta', 'urgente'] as const
 // ── Lecturas compartidas ────────────────────────────────────────────────────
 
 async function profileOf(db: Db) {
-  const { data, error } = await db.from('profiles').select('id, currency, currency_decimals, timezone, weight_unit').single()
+  const { data, error } = await db
+    .from('profiles')
+    .select('id, currency, currency_decimals, timezone, weight_unit, gym_rest_seconds')
+    .single()
   if (error) explain(error)
   return data
 }
@@ -106,6 +109,165 @@ async function categoryByName(db: Db, name: string) {
   if (error) explain(error)
   if (data.length === 0) throw new Error(`No hay una categoría llamada «${name}».`)
   return data[0].id
+}
+
+// ── Gimnasio: nombres de la persona ↔ columnas ──────────────────────────────
+
+type Measure = Database['public']['Enums']['exercise_measure']
+
+const MEDIDA = { peso_y_reps: 'reps_weight', reps: 'reps', tiempo: 'time' } as const
+const MEDIDA_DE: Record<Measure, keyof typeof MEDIDA> = { reps_weight: 'peso_y_reps', reps: 'reps', time: 'tiempo' }
+const EQUIPO = { libre: 'free_weight', maquina: 'machine' } as const
+
+/** Un ejercicio dentro de una rutina. Sin valores, los mismos que pone la app al agregarlo. */
+const routineItem = z.object({
+  ejercicio: z.string(),
+  series: z.number().int().min(1).max(20).optional(),
+  reps: z.number().int().min(1).max(1000).optional(),
+  segundos: z.number().int().min(1).max(3600).optional(),
+  descanso_segundos: z.number().int().min(0).max(600).optional(),
+  calentamiento: z.number().int().min(0).max(4).optional(),
+})
+
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM')
+
+/** Los ejercicios activos por nombre (sin mayúsculas). Falla nombrando los que no existen. */
+async function exercisesByName(db: Db, names: string[]) {
+  const { data, error } = await db.from('exercises').select('id, name, measure').is('archived_at', null)
+  if (error) explain(error)
+  const porNombre = new Map(data.map((e) => [e.name.toLowerCase(), e]))
+  const faltan = [...new Set(names.filter((n) => !porNombre.has(n.toLowerCase())))]
+  if (faltan.length > 0) {
+    throw new Error(
+      `Estos ejercicios no existen en la cuenta: ${faltan.join(', ')}. Usa «ejercicios» para ver los nombres o «crear_ejercicio» para agregarlos.`,
+    )
+  }
+  return porNombre
+}
+
+async function routineByName(db: Db, name: string, archived = false) {
+  const { data, error } = await db.from('routines').select('id, name, archived_at').ilike('name', name)
+  if (error) explain(error)
+  const lista = data.filter((r) => (archived ? r.archived_at !== null : r.archived_at === null))
+  if (lista.length === 0) {
+    throw new Error(`No hay una rutina ${archived ? 'archivada' : 'activa'} llamada «${name}». Usa «rutinas» para ver los nombres.`)
+  }
+  if (lista.length > 1) throw new Error(`Hay más de una rutina llamada «${name}»; edítala desde la app.`)
+  return lista[0]
+}
+
+/** Lo que va a `routine_exercises`, con los objetivos según cómo se mide cada ejercicio. */
+function routineRows(
+  items: z.infer<typeof routineItem>[],
+  porNombre: Map<string, { id: string; measure: Measure }>,
+  restDefault: number,
+) {
+  return items.map((it, i) => {
+    const ex = porNombre.get(it.ejercicio.toLowerCase())
+    if (!ex) throw new Error(`No existe el ejercicio «${it.ejercicio}».`)
+    const porTiempo = ex.measure === 'time'
+    return {
+      exercise_id: ex.id,
+      sort_order: i,
+      target_sets: it.series ?? 3,
+      target_reps: porTiempo ? null : (it.reps ?? 10),
+      target_seconds: porTiempo ? (it.segundos ?? 45) : null,
+      rest_seconds: it.descanso_segundos ?? restDefault,
+      // Los calentamientos se calculan del peso de trabajo: solo tienen sentido con peso.
+      warmup_sets: ex.measure === 'reps_weight' ? (it.calentamiento ?? 0) : 0,
+    }
+  })
+}
+
+/**
+ * Los días de una rutina viven en el Horario (D22): horarios del bloque
+ * «Gimnasio» que apuntan a la rutina. Igual que `useSetRoutineDays` de la app:
+ * si el bloque no existe se crea, los días que siguen conservan su fila y los
+ * que sobran se borran. Sin días, solo se borran (la rutina sale del Horario).
+ */
+async function setRoutineDays(
+  db: Db,
+  userId: string,
+  routineId: string,
+  dias: (typeof WEEKDAYS)[number][],
+  inicio: string,
+  fin: string,
+) {
+  const weekdays = [...new Set(dias)].map((d) => WEEKDAYS.indexOf(d))
+  const actuales = await db.from('schedule_slots').select('id, weekday').eq('routine_id', routineId)
+  if (actuales.error) explain(actuales.error)
+  if (weekdays.length > 0) {
+    if (fin <= inicio) throw new Error('La hora de fin tiene que ser después de la de inicio.')
+    const bloques = await db.from('schedule_blocks').select('id').eq('category', 'gimnasio').limit(1)
+    if (bloques.error) explain(bloques.error)
+    let blockId = bloques.data[0]?.id
+    if (!blockId) {
+      const b = await db
+        .from('schedule_blocks')
+        .insert({ user_id: userId, title: 'Gimnasio', category: 'gimnasio', color: 'lima' })
+        .select('id')
+        .single()
+      if (b.error) explain(b.error)
+      blockId = b.data.id
+    }
+    // Los días que ya tenía se actualizan; los nuevos se insertan (así alcanza
+    // el nivel «Leer y anotar» al crear una rutina).
+    const porDia = new Map(actuales.data.map((s) => [s.weekday, s.id]))
+    const fila = (weekday: number, block_id: string) => ({
+      user_id: userId,
+      block_id,
+      routine_id: routineId,
+      weekday,
+      starts_at: inicio,
+      ends_at: fin,
+    })
+    const siguen = weekdays.filter((w) => porDia.has(w))
+    const nuevos = weekdays.filter((w) => !porDia.has(w))
+    if (siguen.length > 0) {
+      const u = await db.from('schedule_slots').upsert(siguen.map((w) => ({ id: porDia.get(w), ...fila(w, blockId) })))
+      if (u.error) explain(u.error)
+    }
+    if (nuevos.length > 0) {
+      const i = await db.from('schedule_slots').insert(nuevos.map((w) => fila(w, blockId)))
+      if (i.error) explain(i.error)
+    }
+  }
+  const sobran = actuales.data.filter((s) => !weekdays.includes(s.weekday)).map((s) => s.id)
+  if (sobran.length > 0) {
+    const d = await db.from('schedule_slots').delete().in('id', sobran)
+    if (d.error) explain(d.error)
+  }
+}
+
+/** Una rutina como la ve la persona: ejercicios con su objetivo y sus días. */
+async function routinesView(db: Db, ids?: string[]) {
+  let q = db
+    .from('routines')
+    .select(
+      'id, name, archived_at, routine_exercises(sort_order, target_sets, target_reps, target_seconds, rest_seconds, warmup_sets, exercises(name)), schedule_slots(weekday, starts_at, ends_at)',
+    )
+    .order('sort_order')
+    .order('created_at')
+  if (ids) q = q.in('id', ids)
+  const { data, error } = await q
+  if (error) explain(error)
+  return data.map((r) => ({
+    nombre: r.name,
+    archivada: r.archived_at !== null,
+    dias: [...r.schedule_slots]
+      .sort((a, b) => a.weekday - b.weekday)
+      .map((s) => ({ dia: WEEKDAYS[s.weekday], inicio: s.starts_at.slice(0, 5), fin: s.ends_at.slice(0, 5) })),
+    ejercicios: [...r.routine_exercises]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((it) => ({
+        ejercicio: it.exercises?.name,
+        series: it.target_sets,
+        reps: it.target_reps,
+        segundos: it.target_seconds,
+        descanso_segundos: it.rest_seconds,
+        calentamiento: it.warmup_sets,
+      })),
+  }))
 }
 
 // ── El servidor ─────────────────────────────────────────────────────────────
@@ -375,10 +537,11 @@ export function buildServer(db: Db) {
     {
       title: 'Anotar una sesión de gimnasio',
       description:
-        'Registra una sesión terminada con sus series. Los ejercicios van por nombre y tienen que existir en la cuenta. Peso en kilos.',
+        'Registra una sesión terminada con sus series. Los ejercicios van por nombre y tienen que existir en la cuenta. Peso en kilos. «rutina» (opcional, por nombre) la liga a una rutina; sin ella es una sesión libre.',
       inputSchema: z.object({
         inicio: z.string().datetime({ offset: true }),
         fin: z.string().datetime({ offset: true }),
+        rutina: z.string().optional(),
         nota: z.string().max(500).optional(),
         series: z
           .array(
@@ -394,17 +557,18 @@ export function buildServer(db: Db) {
           .max(100),
       }),
     },
-    async ({ inicio, fin, nota, series }) => {
+    async ({ inicio, fin, rutina, nota, series }) => {
+      if (Date.parse(fin) <= Date.parse(inicio)) throw new Error('El fin de la sesión tiene que ser después del inicio.')
       const perfil = await profileOf(db)
-      const { data: ejercicios, error: e1 } = await db.from('exercises').select('id, name').is('archived_at', null)
-      if (e1) explain(e1)
-      const porNombre = new Map(ejercicios.map((e) => [e.name.toLowerCase(), e.id]))
-      const faltan = [...new Set(series.map((s) => s.ejercicio).filter((n) => !porNombre.has(n.toLowerCase())))]
-      if (faltan.length > 0) throw new Error(`Estos ejercicios no existen en la cuenta: ${faltan.join(', ')}`)
+      const ejercicios = await exercisesByName(
+        db,
+        series.map((s) => s.ejercicio),
+      )
+      const r = rutina ? await routineByName(db, rutina) : null
 
       const { data: w, error: e2 } = await db
         .from('workouts')
-        .insert({ user_id: perfil.id, started_at: inicio, ended_at: fin, notes: nota ?? null })
+        .insert({ user_id: perfil.id, routine_id: r?.id ?? null, started_at: inicio, ended_at: fin, notes: nota ?? null })
         .select('id')
         .single()
       if (e2) explain(e2)
@@ -412,7 +576,7 @@ export function buildServer(db: Db) {
       // El número de serie se cuenta por ejercicio, en el orden en que vienen.
       const cuenta = new Map<string, number>()
       const filas = series.map((s) => {
-        const id = porNombre.get(s.ejercicio.toLowerCase()) ?? ''
+        const id = ejercicios.get(s.ejercicio.toLowerCase())?.id ?? ''
         const n = (cuenta.get(id) ?? 0) + 1
         cuenta.set(id, n)
         return {
@@ -740,6 +904,244 @@ export function buildServer(db: Db) {
         explain(e2)
       }
       return json({ ok: true, id: b.id })
+    },
+  )
+
+  // ─ v1.2: rutinas y ejercicios ─
+  //
+  // Rutinas y ejercicios tienen historia (sesiones y series que los apuntan):
+  // se archivan, no se borran (D30). Los días de una rutina son horarios del
+  // bloque «Gimnasio» (D22), como en la app.
+
+  server.registerTool(
+    'ejercicios',
+    {
+      title: 'Ejercicios',
+      description:
+        'El catálogo de ejercicios de la cuenta: nombre, cómo se mide («peso_y_reps», «reps» o «tiempo»), grupo muscular y equipo. Son los nombres que piden las rutinas y las sesiones.',
+      inputSchema: z.object({ incluir_archivados: z.boolean().default(false) }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ incluir_archivados }) => {
+      let q = db.from('exercises').select('name, measure, muscle_group, equipment, archived_at').order('name')
+      if (!incluir_archivados) q = q.is('archived_at', null)
+      const { data, error } = await q
+      if (error) explain(error)
+      return json(
+        data.map((e) => ({
+          nombre: e.name,
+          medida: MEDIDA_DE[e.measure],
+          grupo_muscular: e.muscle_group,
+          equipo: e.equipment === 'free_weight' ? 'libre' : e.equipment === 'machine' ? 'maquina' : null,
+          archivado: e.archived_at !== null,
+        })),
+      )
+    },
+  )
+
+  server.registerTool(
+    'rutinas',
+    {
+      title: 'Rutinas de gimnasio',
+      description:
+        'Las rutinas con sus ejercicios en orden (series, reps o segundos, descanso, calentamiento) y los días y la hora en que tocan.',
+      inputSchema: z.object({ incluir_archivadas: z.boolean().default(false) }),
+      annotations: { readOnlyHint: true },
+    },
+    async ({ incluir_archivadas }) => {
+      const todas = await routinesView(db)
+      return json(incluir_archivadas ? todas : todas.filter((r) => !r.archivada))
+    },
+  )
+
+  server.registerTool(
+    'crear_ejercicio',
+    {
+      title: 'Crear un ejercicio',
+      description:
+        'Agrega un ejercicio al catálogo. Medida: «peso_y_reps» (press banca), «reps» (dominadas; el peso es opcional, para lastre) o «tiempo» (plancha). Equipo «libre» o «maquina», solo con peso_y_reps.',
+      inputSchema: z.object({
+        nombre: z.string().min(1).max(60),
+        medida: z.enum(['peso_y_reps', 'reps', 'tiempo']).default('peso_y_reps'),
+        grupo_muscular: z.string().max(40).optional(),
+        equipo: z.enum(['libre', 'maquina']).optional(),
+      }),
+    },
+    async ({ nombre, medida, grupo_muscular, equipo }) => {
+      if (equipo && medida !== 'peso_y_reps') throw new Error('El equipo solo va con ejercicios de peso y repeticiones.')
+      const perfil = await profileOf(db)
+      const { data: iguales, error: e1 } = await db.from('exercises').select('archived_at').ilike('name', nombre.trim())
+      if (e1) explain(e1)
+      if (iguales.some((e) => e.archived_at === null)) throw new Error(`Ya existe un ejercicio llamado «${nombre}».`)
+      if (iguales.length > 0) {
+        throw new Error(`«${nombre}» está archivado. Se restaura en Lock In › Ajustes › Archivados.`)
+      }
+      const { data, error } = await db
+        .from('exercises')
+        .insert({
+          user_id: perfil.id,
+          name: nombre.trim(),
+          measure: MEDIDA[medida],
+          muscle_group: grupo_muscular ?? null,
+          equipment: equipo ? EQUIPO[equipo] : null,
+          is_custom: true,
+        })
+        .select('id')
+        .single()
+      if (error) explain(error)
+      return json({ ok: true, id: data.id })
+    },
+  )
+
+  server.registerTool(
+    'crear_rutina',
+    {
+      title: 'Crear una rutina',
+      description:
+        'Crea una rutina con sus ejercicios en orden (tienen que existir: ver «ejercicios»). Por ejercicio: series (3), reps (10) o segundos (45) si se mide por tiempo, descanso_segundos (el de Ajustes) y calentamiento 0–4 (solo con peso). Opcional: «dias» («lunes»…«domingo») con hora de inicio y fin, que la ponen en el Horario.',
+      inputSchema: z.object({
+        nombre: z.string().min(1).max(60),
+        ejercicios: z.array(routineItem).min(1).max(50),
+        dias: z.array(z.enum(WEEKDAYS)).max(7).optional(),
+        inicio: hhmm.optional(),
+        fin: hhmm.optional(),
+      }),
+    },
+    async ({ nombre, ejercicios, dias, inicio, fin }) => {
+      if (dias && dias.length > 0 && (!inicio || !fin)) throw new Error('Con días hace falta la hora de inicio y la de fin.')
+      const perfil = await profileOf(db)
+      const { data: iguales, error: e0 } = await db.from('routines').select('id').is('archived_at', null).ilike('name', nombre.trim())
+      if (e0) explain(e0)
+      if (iguales.length > 0) throw new Error(`Ya hay una rutina llamada «${nombre}». Para cambiarla, usa «editar_rutina».`)
+      const porNombre = await exercisesByName(
+        db,
+        ejercicios.map((e) => e.ejercicio),
+      )
+      const filas = routineRows(ejercicios, porNombre, perfil.gym_rest_seconds)
+
+      const { count } = await db.from('routines').select('id', { count: 'exact', head: true })
+      const { data: r, error } = await db
+        .from('routines')
+        .insert({ user_id: perfil.id, name: nombre.trim(), sort_order: count ?? 0 })
+        .select('id')
+        .single()
+      if (error) explain(error)
+      try {
+        const { error: e2 } = await db
+          .from('routine_exercises')
+          .insert(filas.map((f) => ({ ...f, user_id: perfil.id, routine_id: r.id })))
+        if (e2) explain(e2)
+        if (dias && dias.length > 0 && inicio && fin) await setRoutineDays(db, perfil.id, r.id, dias, inicio, fin)
+      } catch (e) {
+        // Una rutina a medias confunde: se deshace (si el nivel deja borrar; si no, queda para arreglarla en la app).
+        await db.from('routines').delete().eq('id', r.id)
+        throw e
+      }
+      return json({ ok: true, id: r.id, rutina: (await routinesView(db, [r.id]))[0] })
+    },
+  )
+
+  server.registerTool(
+    'editar_rutina',
+    {
+      title: 'Editar una rutina',
+      description:
+        'Cambia una rutina (por su nombre actual). Solo cambia lo que se pasa: «nuevo_nombre»; «ejercicios» reemplaza la lista completa, en el orden dado (pásala entera, con lo que se mantiene); «dias» con «inicio» y «fin» reemplaza sus días (una lista vacía la saca del Horario). Devuelve cómo estaba antes.',
+      inputSchema: z.object({
+        rutina: z.string(),
+        nuevo_nombre: z.string().min(1).max(60).optional(),
+        ejercicios: z.array(routineItem).min(1).max(50).optional(),
+        dias: z.array(z.enum(WEEKDAYS)).max(7).optional(),
+        inicio: hhmm.optional(),
+        fin: hhmm.optional(),
+      }),
+    },
+    async ({ rutina, nuevo_nombre, ejercicios, dias, inicio, fin }) => {
+      const perfil = await profileOf(db)
+      const r = await routineByName(db, rutina)
+      const [antes] = await routinesView(db, [r.id])
+
+      // Se valida todo antes de escribir nada.
+      const filas = ejercicios
+        ? routineRows(
+            ejercicios,
+            await exercisesByName(
+              db,
+              ejercicios.map((e) => e.ejercicio),
+            ),
+            perfil.gym_rest_seconds,
+          )
+        : null
+      let horas: { inicio: string; fin: string } | null = null
+      if (dias && dias.length > 0) {
+        // Sin horas nuevas, se mantienen las que ya tenía.
+        const actual = antes.dias[0]
+        const i = inicio ?? actual?.inicio
+        const f = fin ?? actual?.fin
+        if (!i || !f) throw new Error('Con días hace falta la hora de inicio y la de fin.')
+        horas = { inicio: i, fin: f }
+      }
+
+      if (nuevo_nombre !== undefined && nuevo_nombre.trim().toLowerCase() !== r.name.toLowerCase()) {
+        const { data: iguales, error: e0 } = await db
+          .from('routines')
+          .select('id')
+          .is('archived_at', null)
+          .ilike('name', nuevo_nombre.trim())
+        if (e0) explain(e0)
+        if (iguales.length > 0) throw new Error(`Ya hay una rutina llamada «${nuevo_nombre}».`)
+      }
+      if (nuevo_nombre !== undefined) {
+        const { data, error } = await db.from('routines').update({ name: nuevo_nombre.trim() }).eq('id', r.id).select('id')
+        if (error) explain(error)
+        touched(data.length, 'esa rutina')
+      }
+
+      if (filas) {
+        // Como la app: cada fila que sigue (mismo ejercicio) conserva su id; las que sobran se borran.
+        const { data: actuales, error: e1 } = await db.from('routine_exercises').select('id, exercise_id').eq('routine_id', r.id)
+        if (e1) explain(e1)
+        const libres = new Map<string, string[]>()
+        for (const a of actuales) libres.set(a.exercise_id, [...(libres.get(a.exercise_id) ?? []), a.id])
+        const nuevas = filas.map((f) => ({
+          ...f,
+          id: libres.get(f.exercise_id)?.shift() ?? crypto.randomUUID(),
+          user_id: perfil.id,
+          routine_id: r.id,
+        }))
+        const { error: e2 } = await db.from('routine_exercises').upsert(nuevas)
+        if (e2) explain(e2)
+        const sobran = [...libres.values()].flat()
+        if (sobran.length > 0) {
+          const { error: e3 } = await db.from('routine_exercises').delete().in('id', sobran)
+          if (e3) explain(e3)
+        }
+      }
+
+      if (dias !== undefined) await setRoutineDays(db, perfil.id, r.id, dias, horas?.inicio ?? '', horas?.fin ?? '')
+
+      return json({ ok: true, antes, ahora: (await routinesView(db, [r.id]))[0] })
+    },
+  )
+
+  server.registerTool(
+    'archivar_rutina',
+    {
+      title: 'Archivar o restaurar una rutina',
+      description:
+        'Archiva una rutina (se oculta, sus sesiones pasadas se quedan) o la restaura. Las rutinas no se borran: tienen historia.',
+      inputSchema: z.object({ rutina: z.string(), archivar: z.boolean().default(true) }),
+    },
+    async ({ rutina, archivar }) => {
+      const r = await routineByName(db, rutina, !archivar)
+      const { data, error } = await db
+        .from('routines')
+        .update({ archived_at: archivar ? new Date().toISOString() : null })
+        .eq('id', r.id)
+        .select('id')
+      if (error) explain(error)
+      touched(data.length, 'esa rutina')
+      return json({ ok: true })
     },
   )
 
