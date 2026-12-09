@@ -96,6 +96,8 @@ export function ConsentPage() {
   } catch {
     host = d?.redirect_uri ?? ''
   }
+  // El MCP local (Claude Code, Codex…) vuelve a un programa en el mismo PC.
+  const local = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)
 
   return (
     <main className="grid min-h-dvh place-items-center p-6">
@@ -123,8 +125,7 @@ export function ConsentPage() {
                 ¿Dejar que {d.client.name || 'esta aplicación'} use tu Lock In?
               </h1>
               <p className="text-body-sm text-ink-muted">
-                Entraría con tu cuenta <span className="break-all text-ink">{session?.user.email}</span>. Después de
-                permitir, vuelve a <span className="text-ink">{host}</span>.
+                Usaría tu cuenta <span className="break-all text-ink">{session?.user.email}</span>.
               </p>
             </div>
 
@@ -145,8 +146,7 @@ export function ConsentPage() {
               </div>
             )}
             <p className="text-caption text-ink-faint">
-              Solo ve lo tuyo: la base no le deja ver ni tocar los datos de otras personas. Cambias el nivel o le
-              quitas el acceso cuando quieras en Ajustes › Conexiones.
+              Cambias lo que puede hacer o le quitas el acceso cuando quieras en Ajustes › Conexiones.
             </p>
 
             {fallo && (
@@ -167,6 +167,10 @@ export function ConsentPage() {
                 {decidiendo === 'approve' ? 'Permitiendo…' : 'Permitir'}
               </Button>
             </div>
+            <p className="text-center text-caption text-ink-faint">
+              {local ? 'Se conecta a un programa en este computador' : 'Al permitir vuelves a'}{' '}
+              <span className="break-all">{host}</span>
+            </p>
           </>
         )}
       </div>
