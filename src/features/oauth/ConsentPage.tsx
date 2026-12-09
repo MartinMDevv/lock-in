@@ -12,9 +12,15 @@ import { DEFAULT_MCP_LEVEL, MCP_LEVELS } from '@/features/settings/mcp-levels'
 import type { McpLevel } from '@/features/settings/mcp-levels'
 
 /** Lo que piden los permisos de OIDC, en palabras. Supabase no deja inventar otros. */
+/**
+ * Lo que un permiso agrega a lo que la IA ya hace con tus datos de Lock In.
+ *
+ * `openid` y `email` no van en la lista: Supabase los pide por defecto y lo
+ * único que dan es la dirección de la cuenta, que la frase «Entraría con tu
+ * cuenta …» ya muestra. Como «Ver tu correo» se leía como «leer tus mensajes»
+ * (que nunca pasa), se quitó el 9-dic.
+ */
 const SCOPES: Record<string, string> = {
-  openid: 'Saber que eres tú',
-  email: 'Ver tu correo',
   profile: 'Ver tu nombre',
   phone: 'Ver tu teléfono',
 }

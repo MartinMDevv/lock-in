@@ -1073,7 +1073,9 @@ describe('cáscara', () => {
 
     expect(await screen.findByRole('heading', { name: '¿Dejar que Claude use tu Lock In?' })).toBeInTheDocument()
     expect(screen.getByText('ia.ejemplo.com')).toBeInTheDocument()
-    expect(screen.getByText('Ver tu correo')).toBeInTheDocument()
+    // El correo ya va en «Entraría con tu cuenta …»: no se repite como si fuera leer mensajes.
+    expect(screen.queryByText(/correo/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Además verá')).not.toBeInTheDocument()
     // Sin la cáscara: no hay barra de áreas.
     expect(screen.queryByRole('link', { name: 'Plata' })).not.toBeInTheDocument()
 
