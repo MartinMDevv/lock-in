@@ -1,222 +1,281 @@
 <div align="center">
 
-# Lock In
+<img src="public/favicon.svg" alt="Logo de Lock In" width="96">
 
-**Un solo lugar para el horario, las tareas, el gimnasio y la plata.**
+<h1>Lock In</h1>
 
-Se abre en el navegador, entras con Google y la armas a tu manera.
+**¿Qué tengo que hacer hoy? Una pantalla, una respuesta.**
 
-![Estado](https://img.shields.io/badge/estado-en%20construcci%C3%B3n-orange)
-![Acceso](https://img.shields.io/badge/acceso-anticipado-yellow)
-![PWA](https://img.shields.io/badge/PWA-tel%C3%A9fono%20%2B%20escritorio-6e56cf)
-![Licencia](https://img.shields.io/badge/licencia-MIT-blue)
+El horario, las tareas, el gimnasio y la plata en un solo lugar. Se abre en el navegador, se
+instala en el teléfono y entras con Google.
 
-[La idea](#la-idea) · [Qué hace](#qué-hace) · [Cómo se usa](#cómo-se-usa) · [Tus datos](#tus-datos) · [Estado](#estado) · [Arquitectura](#arquitectura) · [Desarrollo](#desarrollo)
+[![Sitio](https://img.shields.io/badge/sitio-lock--in-0a0c0f?style=flat-square&logo=vercel&logoColor=c6f04f)](https://lock-in-nine-omega.vercel.app)
+![Estado](https://img.shields.io/badge/estado-acceso_anticipado-c6f04f?style=flat-square&labelColor=0a0c0f)
+![PWA](https://img.shields.io/badge/PWA-tel%C3%A9fono_y_escritorio-0a0c0f?style=flat-square)
+![MCP](https://img.shields.io/badge/MCP-tu_IA_conectada-0a0c0f?style=flat-square)
+![Licencia](https://img.shields.io/badge/licencia-MIT-c6f04f?style=flat-square&labelColor=0a0c0f)
+
+<img src="https://skillicons.dev/icons?i=react,ts,vite,tailwind,supabase,postgres,deno,vercel,docker,githubactions&perline=10" alt="React, TypeScript, Vite, Tailwind, Supabase, PostgreSQL, Deno, Vercel, Docker y GitHub Actions">
+
+[Cómo funciona](#cómo-funciona) · [Estado](#estado) · [Documentación](#documentación) · [Desarrollo](#desarrollo)
 
 </div>
 
 ---
 
-## La idea
+El horario está en el calendario. Las tareas, en otra app. El gimnasio, en una tercera. Los
+gastos, en el mejor de los casos, en una planilla que se dejó de actualizar en marzo. Para saber
+cómo viene el día hay que abrir cuatro aplicaciones y armar el resumen en la cabeza, y como
+cuesta, no se hace. **Lock In** no intenta ganarle a ninguna de esas apps en lo suyo: intenta ser
+**el único lugar que hay que abrir**.
 
-El horario está en el calendario. Las tareas, en otra app. El gimnasio, en una
-tercera. Los gastos, en el mejor de los casos, en una planilla que se dejó de
-actualizar en marzo.
+- **Hoy.** Los bloques del día, lo que vence, si toca entrenar y cuánto queda en cada sobre, en
+  una sola pantalla.
+- **Horario.** Clases, trabajo y gimnasio que se repiten cada semana, con su vigencia.
+- **Tareas.** Se crean con Enter y se completan con un toque, con fecha, hora y prioridad.
+- **Gimnasio.** Rutinas, la carga de la vez pasada a la vista, descanso, calentamientos,
+  récords y racha.
+- **Plata.** Sobres que se reparten solos cada vez que entra un ingreso, con topes y metas.
+- **Tu IA, conectada.** Claude, ChatGPT o cualquier cliente MCP puede leer y anotar en tu cuenta,
+  solo con el permiso que tú le das.
 
-Cada una funciona bien por separado. El problema es que **nadie vive por
-separado**: para saber cómo viene el día hay que abrir cuatro aplicaciones y
-armar el resumen en la cabeza. Y como cuesta, no se hace.
-
-Lock In no intenta ser mejor que ninguna de esas apps en lo suyo. Intenta ser
-**el único lugar que hay que abrir**, y responder una sola pregunta:
-
-> ### ¿Qué tengo que hacer hoy?
-
-Los bloques del día, lo que vence esta semana, si toca entrenar y cuánto queda
-en cada sobre, en una sola pantalla.
-
-### Las dos reglas que deciden todo
-
-> **1.** Si registrar un gasto, una tarea o una serie toma más de **5
-> segundos**, la herramienta se abandona en dos semanas.
->
-> **2.** Si al mes la app no se abre a diario, el diseño falló. **Se recorta,
-> nunca se agrega.**
-
-Por la primera no hay categorías obligatorias, ni formularios de seis campos,
-ni configuración previa para empezar. Por la segunda, la lista de lo que
-quedó **fuera de alcance** pesa tanto como la de lo que entra.
+Dos reglas deciden todo: si anotar algo toma más de **5 segundos**, la herramienta se abandona; y
+si al mes no se abre a diario, el diseño falló y **se recorta, nunca se agrega**.
 
 ---
 
-## Qué hace
+## Cómo funciona
 
-Así funciona la v1. Lo que ya está construido se ve en [Estado](#estado).
+### Arquitectura
 
-### Cinco áreas, una pantalla de inicio
+No hay un servidor propio en el medio. La app habla directo con Supabase, y **la seguridad vive en
+la base de datos**: cada consulta se filtra por la cuenta que la hace, venga de la app o de una IA.
 
-| Área | Qué resuelve |
+```mermaid
+flowchart TD
+    U(["👤 Persona"])
+    IA(["🤖 Su IA"])
+    APP["Lock In · PWA<br/>React + Vite"]
+    V["Vercel<br/>archivos estáticos"]
+    AUTH["Supabase Auth<br/>Google · OAuth 2.1"]
+    MCP["Servidor MCP<br/>local (stdio) o Edge Function"]
+    PG[("Postgres<br/>RLS · una fila, un dueño")]
+
+    U --> APP
+    V -->|"descarga la app"| APP
+    APP -->|"sesión"| AUTH
+    APP -->|"datos (HTTPS)"| PG
+    IA -->|"herramientas"| MCP
+    MCP -->|"token de la persona"| PG
+    AUTH -. "permiso que la persona aprueba" .-> MCP
+```
+
+| Pieza | Tecnología | Para qué |
+|---|---|---|
+| **App** | React 19 · TanStack Query · Tailwind v4 | las cinco áreas, en el teléfono y en el escritorio |
+| **Reglas de negocio** | TypeScript puro en `src/core/` | reparto de ingresos, topes, rachas, días; probado sin interfaz |
+| **Identidad** | Supabase Auth · Google · PKCE | entrar sin contraseñas nuevas |
+| **Datos** | Postgres · Row Level Security | 15 tablas, cada fila con su dueño |
+| **Publicación** | Vercel | cada push a `main` se publica solo |
+| **Servidor MCP** | Deno · `@modelcontextprotocol/server` | 26 herramientas para que la IA de cada persona use su cuenta |
+
+Las reglas de `src/core/` las usan **la app y el MCP**: una IA reparte un ingreso exactamente igual
+que la pantalla. Por qué está hecho así, decisión por decisión, en [DECISIONES](docs/DECISIONES.md).
+
+<details>
+<summary><b>Ver todo el stack</b></summary>
+
+| Área | Tecnologías |
 |---|---|
-| **Hoy** | Los bloques del día, qué vence, si toca entrenar y cómo van los sobres |
-| **Horario** | Bloques recurrentes (clases, trabajo, gimnasio) en vista día y semana |
-| **Tareas** | Crear con Enter y completar con un clic, con categoría y fecha límite |
-| **Gimnasio** | Rutinas, series con la carga de la vez pasada a la vista, récords y racha |
-| **Plata** | Sobres con reglas propias, gastos en menos de 5 segundos y metas de ahorro |
+| **Frontend** | React 19 · TypeScript 6 (estricto) · Vite 8 · Tailwind CSS 4 · React Router 8 · TanStack Query 5 · Zod 4 |
+| **Sin conexión** | Service worker · IndexedDB (`idb-keyval`) · caché persistida de TanStack Query · cola propia con DLQ |
+| **Backend** | Supabase: Postgres, Auth, API REST automática, RLS, Edge Functions |
+| **Identidad** | Google · OAuth 2.1 con PKCE · servidor OAuth de Supabase para las IA |
+| **MCP** | Deno · `@modelcontextprotocol/server` · Zod · stdio (local) y HTTP (remoto) |
+| **Pruebas y calidad** | Vitest · Testing Library · oxlint · `tsc` estricto · escáner de secretos propio |
+| **Operación** | Vercel · GitHub Actions en runner propio · Docker (nginx sin root) |
 
-### Plata: sobres que se adaptan a cómo te pagan
+</details>
 
-La mayoría de las apps de presupuesto asume que te pagan una vez al mes, un
-monto fijo. Si trabajas por proyecto, con propinas o combinas cosas, no calzan.
+### Plata: el ingreso dispara el reparto
 
-En Lock In **el reparto lo dispara el ingreso, no el calendario**: cada vez que
-entra plata, se reparte. Da lo mismo si es una vez al mes o cinco veces
-sueltas. Cada sobre se describe con tres perillas:
+La mayoría de las apps de presupuesto asume un sueldo fijo a fin de mes. Lock In reparte **cada
+vez que entra plata**, sea una vez al mes o cinco veces sueltas. Cada sobre se describe con tres
+perillas.
+
+```mermaid
+flowchart TD
+    I(["💵 Entra un ingreso"])
+    F["1 · Fijos<br/>se completan hasta su monto del mes"]
+    P["2 · Porcentajes<br/>sobre lo que dejaron los fijos"]
+    R["3 · Resto<br/>lo que sobra, al sobre «resto»"]
+    G(["🧾 Cada gasto sale de un sobre"])
+
+    I --> F --> P --> R
+    R --> G
+```
 
 | Perilla | Qué decide |
 |---|---|
-| **Cómo se llena** | Un monto fijo, un porcentaje, o «todo lo que sobre» |
-| **Cuánto se puede gastar** | Un tope, y cada cuánto se reinicia |
-| **Qué pasa con el sobrante** | Se queda en el sobre, o se barre al ahorro (siempre preguntando) |
+| **Cómo se llena** | un monto fijo, un porcentaje o «todo lo que sobre» |
+| **Cuánto se puede gastar** | un tope y cada cuánto se reinicia |
+| **Qué pasa con el sobrante** | se queda en el sobre o se barre al ahorro, siempre preguntando |
 
-Con esas tres se arma tanto un 50/30/20 clásico como un esquema donde el gasto
-tiene techo y el ahorro se lleva el resto. Detalle en
-[`docs/MODELO_ECONOMICO.md`](docs/MODELO_ECONOMICO.md).
+Con esas tres se arma un 50/30/20 clásico o un esquema donde el gasto tiene techo y el ahorro se
+lleva el resto. Los montos se guardan **enteros**, en la unidad mínima de la moneda: nunca `float`.
+Detalle en [MODELO ECONÓMICO](docs/MODELO_ECONOMICO.md).
 
-### Pensada para usarse en la calle
+### Sin señal
 
-| | |
+En la micro o en el subterráneo del gimnasio no hay red. Lock In abre con lo último guardado y deja
+anotar igual: lo nuevo espera en una cola dentro del teléfono y se envía solo al volver la conexión.
+
+```mermaid
+flowchart TD
+    A["Anotar un gasto, una tarea o una serie"]
+    C[["Cola en el teléfono<br/>IndexedDB, por cuenta"]]
+    S["Supabase"]
+    D[("Lo que no se pudo enviar<br/>a la vista, con su motivo")]
+
+    A --> C
+    C -->|"vuelve la red"| S
+    C -. "la base lo rechaza" .-> D
+```
+
+| Garantía | Cómo se cumple |
 |---|---|
-| 📱 **Instalable** | Hoy es una PWA: se agrega a la pantalla de inicio y abre a pantalla completa. 🔜 También como app: en la Play Store y con instalador para el PC, con el mismo código ([D34](docs/DECISIONES.md)). En el escritorio cambia a menú lateral y atajos de teclado |
-| 📶 **Sin señal** | Abre con tus últimos datos y deja anotar gastos, tareas y series. Se envían solos cuando vuelve la conexión, sin duplicarse |
-| 🗂️ **Nada se pierde** | Todo queda guardado con su fecha. Un sobre o un ejercicio que ya no usas se archiva, no se borra, y su historial sigue ahí para comparar meses |
-| 📤 **Tus datos salen cuando quieras** | Exporta por área en CSV o todo en un JSON. Importa un CSV y, si te equivocas, deshaz esa importación completa |
+| Nada se pierde sin señal | la cola vive en IndexedDB y sobrevive a cerrar la app |
+| Nada se anota dos veces | el id lo pone el teléfono: un reintento choca con el original |
+| Un error no traba al resto | lo rechazado pasa a una lista visible, con su motivo ([D36](docs/DECISIONES.md)) |
+| Otra persona en el mismo teléfono no ve nada | caché y cola llevan el id de la cuenta y se borran al cerrar sesión |
 
----
+### Seguridad
 
-## Cómo se usa
+Lock In es un **servicio compartido**: los datos de todas las cuentas viven en la misma base. Por
+eso ninguna regla que proteja datos vive solo en React; las hace cumplir Postgres.
 
-No hay nada que instalar ni que configurar en otro lado. Cada persona tiene su
-cuenta y, dentro de ella, arma su propio sistema.
+```mermaid
+flowchart TD
+    R(["Consulta"])
+    A["1 · Token<br/>¿sesión de Google o permiso de OAuth válido?"]
+    B["2 · RLS<br/>¿la fila es de esta cuenta?"]
+    C["3 · Llaves compuestas<br/>¿la referencia es de la misma cuenta?"]
+    N["4 · Nivel de la IA<br/>¿puede leer, anotar o editar?"]
+    E401["401"]
+    E0["0 filas"]
+    E403["rechazada"]
+    OK["✓"]
 
-1. **Abre Lock In** en el navegador del teléfono o del computador.
-2. **Entra con tu cuenta de Google.** No hay contraseñas nuevas que recordar.
-3. **Instálala** (opcional): en el teléfono, *Agregar a la pantalla de inicio*.
-   Desde ahí abre como una app más.
-4. **Ármala a tu manera**: tu moneda y zona horaria, tus bloques de horario,
-   tus categorías de tareas, tus rutinas y tus sobres. Nada viene impuesto y
-   todo se cambia después.
+    R --> A
+    A -->|no| E401
+    A -->|sí| B
+    B -->|no| E0
+    B -->|sí| C
+    C -->|no| E403
+    C -->|sí| N
+    N -->|no| E403
+    N -->|sí| OK
+```
 
-> 🔒 **Acceso anticipado.** Mientras Lock In está en construcción, solo pueden
-> entrar las cuentas invitadas. Se abre a todos al terminar la
-> [publicación del servicio](docs/HOJA_DE_RUTA.md#f11--publicación-del-servicio).
+| Quién | Cómo entra | Qué puede |
+|---|---|---|
+| Persona | Google, con PKCE | todo lo suyo, nada de nadie más |
+| Su IA | OAuth 2.1, aprobada en la pantalla de permiso | lo que la persona eligió: **solo leer**, **leer y anotar** o **control total** |
+| Una IA | — | nunca cambia su propio nivel, ni exporta, ni borra la cuenta |
 
----
+Lo que también está cubierto: topes de filas por cuenta para que nadie llene la base de todos,
+funciones internas sin `execute` para la API, y un escáner que frena claves y datos personales en
+cada commit y en el CI. Todo está probado con dos cuentas en
+[`scripts/rls-check.sql`](scripts/rls-check.sql) (137 pruebas).
 
-## Tus datos
+### Tu IA, conectada (MCP)
 
-Lock In guarda tu horario, tus hábitos y tu plata. Eso exige cuidarlos en
-serio, y la regla de fondo es una: **la seguridad vive en la base de datos, no
-en la aplicación.** Un error en la pantalla no puede mostrarte datos de otra
-persona, porque la base no se los entrega.
+Lock In no llama a ningún modelo: abre una puerta para que **tu propia IA** use **tu** cuenta, con
+tu permiso. Le preguntas «¿cuánto me queda en Vida diaria?» o le dices «anota 4.500 de almuerzo».
 
-| | Cómo se protegen |
+| Puede | Ejemplos de herramientas |
 |---|---|
-| **Cada fila tiene dueño** | *Row Level Security* de Postgres: toda consulta se filtra por la cuenta que la hace. Ninguna tabla existe sin sus políticas |
-| **Sin cruces entre cuentas** | Las referencias entre tablas exigen que las dos filas sean del mismo dueño ([D31](docs/DECISIONES.md)). Conocer el id de un dato ajeno no sirve de nada |
-| **Sin contraseñas guardadas** | La entrada es con Google: Lock In nunca ve ni almacena tu contraseña |
-| **Mínimo privilegio** | La API pública solo ve lo que necesita. Las funciones internas de la base no se pueden llamar desde afuera |
-| **Cifrado** | HTTPS en todo el tráfico. En la base, cifrado en reposo del proveedor |
-| **Sin secretos en el código** | Un escáner bloquea claves y datos personales antes de cada commit y en el CI |
-| **Tus datos son tuyos** | 🔜 Exportar todo en CSV o JSON, y borrar la cuenta con todo su contenido desde Ajustes |
+| Leer | `sobres`, `movimientos`, `tareas`, `horario_del_dia`, `gimnasio`, `rutinas`, `ejercicios` |
+| Anotar | `anotar_gasto`, `registrar_ingreso`, `crear_tarea`, `anotar_sesion`, `crear_rutina`, `crear_bloque_horario` |
+| Editar y borrar | `editar_rutina`, `editar_sobre`, `completar_tarea`; borrar siempre **en dos pasos**: primero muestra qué se borraría |
 
-El código es abierto: cualquiera puede revisar cómo se protegen los datos
-leyendo [`supabase/migrations/`](supabase/migrations/).
+Dos formas de conectarse: **local** (`mcp-local/`, por stdio, para Claude Code, Codex o Cursor, sin
+gastar invocaciones) y **remota** (Edge Function por HTTP, para claude.ai y el teléfono). Cómo
+funciona el permiso y la lista completa, en [MCP](docs/MCP.md).
 
 ---
 
 ## Estado
 
-🚧 **En construcción.** Las cinco áreas ya guardan datos; falta probarlas en el
-teléfono y usarlas dos semanas antes de abrirla a todos.
+Lo que corre hoy, no lo planificado. Revisado el **09-12-2026**; el plan completo, fase por fase,
+vive en la [HOJA DE RUTA](docs/HOJA_DE_RUTA.md).
 
-| | Fase | |
-|:---:|---|---|
-| ✅ | Cimientos | Andamiaje, CI, escáner de secretos, publicación y la lógica del reparto con pruebas |
-| ✅ | Esqueleto | Entrada con Google; las cinco áreas se navegan en el teléfono y en el escritorio |
-| ✅ | Diseño | Todas las pantallas diseñadas, en tema oscuro y claro |
-| ✅ | Base de datos | Las 15 tablas en producción, con su seguridad probada con dos cuentas (127 pruebas) y topes por cuenta |
-| ✅ | Diseño en el código | Componentes, menú lateral, tema oscuro y claro, logo y animación de inicio |
-| ✅ | Una cosa útil por área | Hoy, Horario, Tareas, Gimnasio y Plata funcionan, probadas en el teléfono |
-| 🚧 | **PWA y sin conexión** | Se instala, abre sin señal con lo último guardado y lo anotado sin señal se envía solo al volver la red ([D36](docs/DECISIONES.md)). En prueba de uso |
-| ⬜ | Importar y exportar | |
-| ⬜ | Apps | Tauri en el PC y Capacitor en la Play Store ([D34](docs/DECISIONES.md)) |
-| ⬜ | Publicación del servicio | Política de privacidad y apertura a todos |
+**Leyenda:** 🟢 funciona · 🟡 funciona con una condición · ⬜ falta
 
-El plan completo, fase por fase y con su avance real, está en
-[`docs/HOJA_DE_RUTA.md`](docs/HOJA_DE_RUTA.md).
+### Lo que ve la gente
+
+| | Pieza | Estado | Más |
+|:---:|---|---|---|
+| 🟡 | Entrada | Google con PKCE; **solo cuentas invitadas** mientras la app de Google está en modo prueba | [D32](docs/DECISIONES.md) |
+| 🟢 | Las cinco áreas | Hoy, Horario, Tareas, Gimnasio y Plata guardan datos, en el teléfono y en el escritorio | [PLAN](docs/PLAN.md) |
+| 🟢 | Gimnasio v2 | sesión a pantalla completa, plan del día, calentamientos, descanso y Ajustes › Gimnasio | [BRIEF GIMNASIO](docs/BRIEF_GIMNASIO.md) |
+| 🟡 | Instalable | PWA con service worker; falta usarla dos semanas antes de cerrar la fase | [HOJA DE RUTA · F4](docs/HOJA_DE_RUTA.md) |
+| 🟡 | Sin señal | caché guardada y cola con DLQ, probadas en código; faltan las pruebas manuales en el teléfono | [D36](docs/DECISIONES.md) |
+| 🟢 | Tus datos | exportar en CSV o JSON, importar movimientos y tareas con deshacer, y borrar la cuenta | [FORMATO CSV](docs/FORMATO_CSV.md) |
+
+### Lo que corre por dentro
+
+| | Pieza | Estado | Más |
+|:---:|---|---|---|
+| 🟢 | Base de datos | 15 tablas en producción con RLS, llaves compuestas y topes por cuenta | [MODELO DE DATOS](docs/MODELO_DATOS.md) |
+| 🟢 | Pantalla de permiso | `/oauth/consent` con los tres niveles, y Ajustes › Conexiones para cambiarlos o quitar el acceso | [MCP](docs/MCP.md) |
+| 🟢 | MCP local | 26 herramientas por stdio, probadas contra una cuenta real | [MCP](docs/MCP.md#mcp-local-en-el-pc-sin-invocaciones) |
+| ⬜ | MCP remoto | la Edge Function está escrita; falta la configuración del panel y desplegarla | [MCP · Pasos](docs/MCP.md#pasos) |
+| ⬜ | Google Calendar | diseñado en las dos direcciones, sin código todavía | [GOOGLE CALENDAR](docs/GOOGLE_CALENDAR.md) |
+
+### La operación
+
+| | Pieza | Estado | Más |
+|:---:|---|---|---|
+| 🟢 | CI | secretos, lint, tipos y 307 pruebas en cada push, en un runner propio | [D15](docs/DECISIONES.md) |
+| 🟢 | Publicación | Vercel publica `main`; un push con migración la aplica a producción | [CORRER](docs/CORRER.md) |
+| 🟡 | Respaldos | `db dump` y «Exportar todo» a mano: el plan Free no deja descargar los suyos | [CORRER](docs/CORRER.md) |
+| ⬜ | Publicación abierta | falta la política de privacidad y rotar el secreto de Google | [HOJA DE RUTA · F11](docs/HOJA_DE_RUTA.md#f11--publicación-del-servicio) |
 
 ---
 
-## Arquitectura
+## Documentación
 
-Lock In es una **aplicación web de una sola página** (SPA) que habla directo
-con un **backend como servicio**. No hay un servidor propio en el medio: el
-backend es la base de datos, y sus reglas están escritas en SQL dentro de este
-repositorio.
+Todo está en [`docs/`](docs/). **Empieza por la [HOJA DE RUTA](docs/HOJA_DE_RUTA.md)**: dice qué
+está hecho, qué sigue y por qué en ese orden.
 
-```
-                    Teléfono / computador
-            ┌─────────────────────────────────┐
-            │  Lock In · PWA (React)          │
-            │   features/  una carpeta/área   │
-            │   core/      reglas de negocio  │
-            └────────┬───────────────┬────────┘
-     descarga la app │               │ datos y sesión (HTTPS)
-                     ▼               ▼
-            ┌──────────────┐  ┌─────────────────────────────┐
-            │   Vercel     │  │  Supabase                   │
-            │  archivos    │  │   Auth  ◄──► Google         │
-            │  estáticos   │  │   API REST automática       │
-            └──────────────┘  │   Postgres + Row Level Sec. │
-                              └─────────────────────────────┘
-```
+| Para… | Documento |
+|---|---|
+| La idea, las cinco áreas y lo que quedó fuera a propósito | [PLAN](docs/PLAN.md) |
+| Cómo está organizado el código | [ARQUITECTURA](docs/ARQUITECTURA.md) |
+| Las tablas, columna por columna, y por qué | [MODELO DE DATOS](docs/MODELO_DATOS.md) |
+| Cómo funcionan los sobres | [MODELO ECONÓMICO](docs/MODELO_ECONOMICO.md) |
+| Conectar una IA | [MCP](docs/MCP.md) |
+| Verificar, migrar y subir cambios | [CORRER](docs/CORRER.md) |
+| Cada decisión técnica con su motivo | [DECISIONES](docs/DECISIONES.md) |
 
-| Pieza | Qué hace | Quién la opera |
-|---|---|---|
-| **Vercel** | Sirve la aplicación. Cada cambio en `main` se publica solo | Una sola instancia, del equipo |
-| **Supabase Auth** | Inicia sesión con Google y entrega la sesión | Una sola instancia, del equipo |
-| **Postgres + RLS** | Guarda los datos de todas las cuentas, cada fila con su dueño | Una sola instancia, del equipo |
-| **El navegador** | Muestra la app y guarda la sesión de quien la usa | Cada persona |
+<details>
+<summary><b>Más documentos</b></summary>
 
-Supabase y Vercel son **servicios administrados**: ellos mantienen los
-servidores, los parches y la disponibilidad. El equipo de Lock In es dueño de
-la configuración, del esquema y de las reglas de acceso. Quien usa la app no
-toca nada de eso: solo entra.
+| Para… | Documento |
+|---|---|
+| Entorno de desarrollo y configuración de producción | [INSTALACIÓN](docs/INSTALACION.md) |
+| Las columnas de cada CSV, para importar y exportar | [FORMATO CSV](docs/FORMATO_CSV.md) |
+| La sincronía con Google Calendar | [GOOGLE CALENDAR](docs/GOOGLE_CALENDAR.md) |
+| Lo que se le pidió al diseño | [BRIEF DE DISEÑO](docs/BRIEF_DISENO.md) · [BRIEF GIMNASIO](docs/BRIEF_GIMNASIO.md) |
 
-### Stack
-
-React 19 · TypeScript estricto · Vite · Tailwind CSS v4 · TanStack Query · Zod
-· Supabase (Postgres, Auth, RLS) · Vitest · Vercel
-
-### Decisiones de diseño
-
-- **Las reglas de negocio son funciones puras** en `src/core/`: cómo se
-  reparte un ingreso, cuándo se reinicia un tope, qué cuenta como racha. Se
-  prueban en milisegundos y se entienden sin leer la interfaz.
-- **Los montos son enteros**, en la unidad mínima de la moneda. Nunca `float`.
-- **Nada acumulado se guarda**: saldos, rachas y topes se calculan a partir de
-  los hechos, así que no se desincronizan.
-- **Las migraciones solo agregan**, una por commit, y se aplican a producción
-  al llegar a `main`.
-
-Más en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) y, decisión por
-decisión, en [`docs/DECISIONES.md`](docs/DECISIONES.md).
+</details>
 
 ---
 
 ## Desarrollo
 
-Requisitos: Node.js 22+ y acceso al proyecto de Supabase del equipo.
+Requisitos: Node.js 22+ y acceso al proyecto de Supabase.
 
 ```bash
 git clone https://github.com/MartinMDevv/lock-in.git
@@ -228,32 +287,17 @@ npm run dev              # http://localhost:5173
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo |
-| `npm run check` | Secretos + lint + tipos + pruebas (lo mismo que corre el CI) |
-| `npm run db:types` | Regenera los tipos de TypeScript desde el esquema real |
+| `npm run dev` | servidor de desarrollo |
+| `npm run check` | secretos + lint + tipos + pruebas, lo mismo que corre el CI |
+| `npm run db:types` | regenera los tipos de TypeScript desde el esquema real |
+| `cd mcp-local && deno task login` | conecta el MCP local a tu cuenta (una vez) |
 
-El entorno completo y la configuración de producción (Google, Supabase y
-Vercel) están en [`docs/INSTALACION.md`](docs/INSTALACION.md). El día a día
-(verificar, migrar y subir cambios), en [`docs/CORRER.md`](docs/CORRER.md).
-
-### Documentación
-
-| Documento | Contenido |
-|---|---|
-| [`docs/HOJA_DE_RUTA.md`](docs/HOJA_DE_RUTA.md) | El plan de trabajo, fase por fase, con su avance real |
-| [`docs/PLAN.md`](docs/PLAN.md) | Qué es, las cinco áreas y lo que quedó fuera a propósito |
-| [`docs/MODELO_ECONOMICO.md`](docs/MODELO_ECONOMICO.md) | Cómo funcionan los sobres |
-| [`docs/MODELO_DATOS.md`](docs/MODELO_DATOS.md) | Las tablas, columna por columna, y por qué |
-| [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Cómo está organizado el código |
-| [`docs/DECISIONES.md`](docs/DECISIONES.md) | Cada decisión técnica con su motivo |
-| [`docs/CORRER.md`](docs/CORRER.md) | Verificar, migrar y subir cambios |
-| [`docs/INSTALACION.md`](docs/INSTALACION.md) | Entorno de desarrollo y configuración de producción |
+El día a día, en [CORRER](docs/CORRER.md); el entorno completo, en [INSTALACIÓN](docs/INSTALACION.md).
 
 ## Contribuir
 
-Las ideas y los errores se reportan como *issues*. Antes de proponer algo, lee
-la sección **Fuera de alcance** de [`docs/PLAN.md`](docs/PLAN.md): es una
-decisión tomada, no una lista de pendientes.
+Las ideas y los errores se reportan como *issues*. Antes de proponer algo, lee **Fuera de
+alcance** en el [PLAN](docs/PLAN.md): es una decisión tomada, no una lista de pendientes.
 
 ## Licencia
 
