@@ -10,6 +10,7 @@ const SECCIONES = [
   { id: 'preferencias', label: 'Preferencias', to: '/settings#preferencias' },
   { id: 'apariencia', label: 'Apariencia', to: '/settings#apariencia' },
   { id: 'gimnasio', label: 'Gimnasio', to: '/settings#gimnasio' },
+  { id: 'atajos', label: 'Atajos de teclado', to: '/settings/shortcuts' },
   { id: 'archivados', label: 'Archivados', to: '/settings/archived' },
   { id: 'conexiones', label: 'Conexiones', to: '/settings/connections' },
   { id: 'importar', label: 'Importar', to: '/settings/import' },
