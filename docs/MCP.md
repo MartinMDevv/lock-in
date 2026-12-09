@@ -181,11 +181,11 @@ tiene y pisaría la configuración del panel.
 | Paso | Qué | Estado |
 |---|---|---|
 | M0 | Este diseño + D39 | ✅ 8-dic |
-| M1 | Configuración del panel (llaves y servidor OAuth) | ⬜ la hace el autor |
+| M1 | Configuración del panel (llaves y servidor OAuth) | ✅ 9-dic, la hizo el autor (llaves ES256 rotadas) |
 | M2 | Pantalla de permiso `/oauth/consent` + volver a ella tras el login (`lib/after-login.ts`) | ✅ 8-dic, con pruebas; se ve de verdad recién con M1 y M3 |
-| M3 | Edge Function `mcp` (escrita el 8-dic con las 11 herramientas de la v1, falta revisar tipos con Deno y desplegarla) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⬜ |
-| M4 | El resto de las herramientas (v1, v1.1 y v1.2: 26 en total) | 🚧 8-dic: escritas y con tipos revisados; se prueban de verdad al desplegar |
-| M5 | Ajustes › Conexiones (nivel por IA y quitar acceso) + migración 12 | 🚧 8-dic: escrito y probado; la migración espera el push del autor |
+| M3 | Edge Function `mcp` (escrita el 8-dic, tipos revisados con Deno) y desplegarla con `supabase functions deploy mcp --no-verify-jwt --use-api` (se empaqueta en Supabase, sin Docker). Probar: sin token responde 401; con `claude mcp add --transport http lock-in <url>` la IA ve los sobres | ⏸️ en pausa a propósito: el autor usa el MCP local. Se despliega cuando otra persona lo necesite |
+| M4 | El resto de las herramientas (v1, v1.1 y v1.2: 26 en total) | ✅ 9-dic: probadas de verdad con el MCP local (leer, crear y borrar en 2 pasos) |
+| M5 | Ajustes › Conexiones (nivel por IA y quitar acceso) + migración 12 | ✅ 8-dic, en producción |
 | M6 | Política de privacidad que nombre el MCP (con la F11) | ⬜ |
 
 ## Límites conocidos

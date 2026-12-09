@@ -75,10 +75,10 @@ Horario, Tareas y Plata va después de implementar.
 | 1 | ✅ **Exportar**: CSV por área y JSON completo (D25), 8-dic | F6 | Derecho de la persona (Ley 21.719) y lo necesita «Borrar mi cuenta». No toca la base |
 | 2 | ✅ **Borrar mi cuenta** + fórmulas en CSV y `npm audit`, 8-dic. El trigger `full_name` ya estaba (3-nov); faltan los *Advisors* | F7 | Cerrar la seguridad antes de abrir una puerta nueva (el MCP) |
 | 3 | 🚧 **Base de Edge Functions**: carpeta, despliegue y pruebas, más [`MCP.md`](MCP.md) (escrito el 8-dic) | F8 | La comparten el MCP y Google Calendar: se arma una vez |
-| 4 | 🚧 **Servidor MCP v1 y v1.1** (D39): pantalla de permiso, niveles y Conexiones ✅ en producción; función con 26 herramientas escrita (v1.2 con rutinas y ejercicios, 9-dic). Falta el panel (M1) y desplegar | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
-| 5 | 🚧 **Importar** CSV: formato, lector en `core/`, vista previa y deshacer. Movimientos y tareas ✅ 8-dic; faltan horario, rutinas y sesiones | F6 | Independiente; puede adelantarse |
+| 4 | ✅ **Servidor MCP v1, v1.1 y v1.2** (D39), 9-dic: pantalla de permiso, niveles y Conexiones en producción, panel (M1) configurado y **MCP local** funcionando con las 26 herramientas. Desplegar la Edge Function (M3) queda para cuando otra persona lo necesite: el autor usa el local, que no gasta invocaciones | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
+| 5 | ✅ **Importar** CSV: formato, lector en `core/`, vista previa y deshacer. Movimientos y tareas 8-dic; horario, rutinas y sesiones 9-dic. Falta probarlo en el teléfono y la ida y vuelta en una cuenta vacía | F6 | Independiente; puede adelantarse |
 | 6 | **Google Calendar C0–C7** (D38) | F8 | Lo más grande; reutiliza lo del paso 3 |
-| 7 | **Atajos de teclado** y **dashboards por mes** | F8 | De a poco, entre lo grande. Los cálculos quedan en `core/`, listos para extenderse en la F13 |
+| 7 | **Atajos de teclado** (✅ Ajustes › Atajos, 9-dic) y **dashboards por mes** | F8 | De a poco, entre lo grande. Los cálculos quedan en `core/`, listos para extenderse en la F13 |
 | 8 | **Revisión de los paneles** Hoy, Horario, Tareas y Plata | F3 | Uno por uno, como se hizo con el Gimnasio |
 
 La política de privacidad (F11) se escribe junto con el paso 4 o el 6: la
@@ -250,8 +250,8 @@ una forma rápida de que se desinstale.
 minuto, y exportar e importar devuelve lo mismo.*
 
 - [x] [`FORMATO_CSV.md`](FORMATO_CSV.md): una plantilla por área (columnas, tipos, ejemplos) **y un texto listo para pedírselo a una IA** (8-dic, versión 1 en `core/csv/format.ts`).
-- [x] El lector de CSV en `core/`, puro y con pruebas (8-dic): `core/csv/parse.ts` (coma o punto y coma, comillas, BOM) y `core/csv/read.ts` (movimientos y tareas, un error en español por fila con su línea). Sin Zod: las reglas son por columna y los mensajes tenían que nombrar el dato.
-- [x] Pantalla de importación (8-dic, **Ajustes › Importar**, movimientos y tareas): elegir área → subir → **vista previa** con errores → confirmar. Con un error no se guarda nada; si la base falla a la mitad, se borra lo que alcanzó a entrar. **Falta probarla en el teléfono, y horario, rutinas y sesiones.**
+- [x] El lector de CSV en `core/`, puro y con pruebas (8-dic): `core/csv/parse.ts` (coma o punto y coma, comillas, BOM) y `core/csv/read.ts` (movimientos y tareas, un error en español por fila con su línea). Sin Zod: las reglas son por columna y los mensajes tenían que nombrar el dato. 9-dic: `core/csv/read-schedule.ts` (horario) y `core/csv/read-gym.ts` (rutinas y sesiones), con pruebas de ida y vuelta contra lo que exporta la app.
+- [x] Pantalla de importación (8-dic, **Ajustes › Importar**, movimientos y tareas): elegir área → subir → **vista previa** con errores → confirmar. Con un error no se guarda nada; si la base falla a la mitad, se borra lo que alcanzó a entrar. 9-dic: las cinco áreas (horario, rutinas y sesiones se suman). **Falta probarla en el teléfono.**
 - [x] Deshacer una importación desde Ajustes: borra su fila de `imports` y, con ella, solo lo que trajo (8-dic, en la misma pantalla, con doble confirmación).
 - [x] Exportar por área en el mismo formato, más el JSON completo (D25). 8-dic: **Ajustes › Exportar** (`/settings/export`), los archivos se arman en el navegador con la sesión de la persona; cinco CSV (movimientos, tareas, horario, rutinas, sesiones) con BOM y el JSON de las 15 tablas. **Falta probarlo en el teléfono.**
 - [ ] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales.
@@ -296,7 +296,7 @@ lista. Nada de aquí es bloqueante: son mejoras a algo que ya funciona.
 | ⬜ | Ctrl K con palabras clave | «uber» → Transporte. Solo si el uso lo pide (D28) | 🟢 |
 | ⬜ | Exportar a PDF | Resumen imprimible con `window.print()` (D25) | 🟢 |
 | ⬜ | Widget en la pantalla de inicio | «Disponible hoy» o el bloque que sigue, sin abrir la app. Solo existe con la app de Capacitor (F10b) y es código nativo aparte, en Kotlin (D34) | 🟢 |
-| ⬜ | **Ajustes › Atajos de teclado** | Pedido del autor (31-oct): la sección que el paquete de diseño (6) pone en la lista de Ajustes. Muestra los atajos que ya existen: 1–5 (áreas), N (registrar), `[` (menú lateral), Ctrl K, `/` (buscar en Archivados), Ctrl+Z (deshacer), Ctrl+Enter (guardar un sobre) y E/A/Supr en el menú de un sobre | 🟡 |
+| ✅ | **Ajustes › Atajos de teclado** | Pedido del autor (31-oct): la sección que el paquete de diseño (6) pone en la lista de Ajustes. Muestra los atajos que ya existen: 1–5 (áreas), N (registrar), `[` (menú lateral), Ctrl K, `/` (buscar en Archivados), Ctrl+Z (deshacer), Ctrl+Enter (guardar un sobre) y E/A/Supr en el menú de un sobre. 9-dic: `/settings/shortcuts`, solo en la lista del escritorio (en el teléfono no hay teclado). La lista es a mano: un atajo nuevo se suma ahí | 🟡 |
 
 ## F9 · Notificaciones (prueba de concepto)
 

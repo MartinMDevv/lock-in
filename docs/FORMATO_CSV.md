@@ -46,8 +46,9 @@ CSV guardado desde un Excel en español también entre.
 
 ## Importar
 
-**Ajustes › Importar** lee movimientos y tareas (horario, rutinas y sesiones
-vienen después). El código es `core/csv/parse.ts` y `core/csv/read.ts`.
+**Ajustes › Importar** lee los cinco archivos. El código es `core/csv/parse.ts`,
+`core/csv/read.ts` (movimientos y tareas), `core/csv/read-schedule.ts`
+(horario) y `core/csv/read-gym.ts` (rutinas y sesiones).
 
 - Primero muestra la vista previa: las filas que entran y **un error por fila
   con su número de línea**. Con un solo error no se guarda nada: se corrige el
@@ -63,6 +64,26 @@ vienen después). El código es `core/csv/parse.ts` y `core/csv/read.ts`.
   crear. Las categorías de tareas que no existen se crean con su color; un
   `ramo` que no está en el Horario es aviso y la tarea queda sin ramo.
   `completada` acepta también `si`.
+- **Horario:** basta `ramo`. Las filas con el mismo ramo son un bloque y
+  sus datos salen de la primera fila (si otra dice algo distinto, es aviso).
+  Sin `desde`, el bloque rige desde hoy; sin `color`, va `azul`. Los días
+  aceptan tilde y mayúsculas (`Miércoles`). Una `rutina` que no existe es
+  aviso y el horario queda sin rutina, así que **las rutinas se importan
+  antes**. Un ramo que ya está en el Horario es aviso: se crea otro.
+- **Rutinas:** basta `rutina`. Con `orden` en todas las filas manda ese
+  número; si no, el orden del archivo. Sin `calentamiento`, 0.
+- **Sesiones:** basta `inicio`; las filas con el mismo `inicio` son una
+  sesión. Sin `fin`, se guarda como terminada al empezar (aviso). Sin
+  `serie`, se numeran solas por ejercicio. Cada serie lleva `reps` o
+  `segundos`. Una `rutina` que no existe es aviso y queda como sesión libre.
+- **Ejercicios (rutinas y sesiones):** se buscan por nombre. Los que la
+  cuenta no tiene se crean con `medida`, `equipo` y `grupo_muscular`; sin
+  `medida`, se deduce de la fila (solo segundos → `tiempo`, sin peso en una
+  sesión → `reps`, si no `peso`). Igual que las categorías, **se quedan
+  aunque se deshaga la importación**. Si uno ya existe con otra medida, se
+  usa el que hay (aviso).
+- En los tres, una fila con error deja fuera su bloque, rutina o sesión
+  entera, para no guardar la mitad de algo.
 - Hasta 5.000 filas por archivo. Cada importación queda en la lista de la
   misma pantalla y **se deshace entera**: borra lo que trajo ese archivo y
   nada de lo anotado a mano.
