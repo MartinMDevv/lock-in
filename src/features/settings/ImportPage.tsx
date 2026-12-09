@@ -11,20 +11,52 @@ import { dayOf } from '@/core/time/day'
 import { parseCsv } from '@/core/csv/parse'
 import { readMovements, readTasks } from '@/core/csv/read'
 import type { MovementsResult, TasksResult } from '@/core/csv/read'
+import { readSchedule } from '@/core/csv/read-schedule'
+import type { ScheduleResult } from '@/core/csv/read-schedule'
+import { readRoutines, readWorkouts } from '@/core/csv/read-gym'
+import type { NewExercise, RoutinesResult, WorkoutsResult } from '@/core/csv/read-gym'
 import { useEnvelopes } from '@/features/money/money'
 import { useTaskCategories } from '@/features/tasks/tasks'
 import { useSchedule } from '@/features/schedule/schedule'
+import { useExercises, useRoutines } from '@/features/gym/gym'
 import { usePrefs, useToday } from './profile'
-import type { ImportArea } from './import'
-import { useImports, useRunImport, useUndoImport } from './import'
+import type { ImportArea, ImportPlan } from './import'
+import { planRowCount, useImports, useRunImport, useUndoImport } from './import'
 import { SettingsFrame } from './SettingsFrame'
 
 const AREAS = [
-  { value: 'movements', label: 'Movimientos' },
+  { value: 'movements', label: 'Plata' },
   { value: 'tasks', label: 'Tareas' },
+  { value: 'schedule', label: 'Horario' },
+  { value: 'routines', label: 'Rutinas' },
+  { value: 'workouts', label: 'Sesiones' },
 ] as const satisfies readonly { value: ImportArea; label: string }[]
 
-const AREA_LABEL: Record<string, string> = { movements: 'Movimientos', tasks: 'Tareas' }
+const AREA_LABEL: Record<string, string> = {
+  movements: 'Movimientos',
+  tasks: 'Tareas',
+  schedule: 'Horario',
+  routines: 'Rutinas',
+  workouts: 'Sesiones',
+}
+
+/** Qué columnas pide cada archivo, bajo «Elegir archivo CSV». */
+const COLUMNS_HINT: Record<ImportArea, string> = {
+  movements: 'Columnas: fecha, tipo, monto, sobre_origen, sobre_destino, nota, lote',
+  tasks: 'Basta la columna titulo; las demás son opcionales',
+  schedule: 'Basta la columna ramo; un horario por fila con dia, inicio y fin',
+  routines: 'Basta la columna rutina; un ejercicio por fila, en orden',
+  workouts: 'Basta la columna inicio; una serie por fila con ejercicio y reps o segundos',
+}
+
+/** Lo que lleva primero: horario y sesiones nombran rutinas que ya tienen que existir. */
+const AREA_NOTE: Partial<Record<ImportArea, string>> = {
+  schedule: 'Si el horario nombra rutinas del Gimnasio, importa primero las rutinas.',
+  workouts: 'Si las sesiones nombran rutinas, importa primero las rutinas. Los ejercicios que no tengas se crean.',
+  routines: 'Los ejercicios que no tengas se crean, y se quedan aunque deshagas la importación.',
+}
+
+const WEEKDAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const
 
 /** Cuántos errores se listan; del resto se dice cuántos son. */
 const MAX_LISTED = 15
@@ -32,6 +64,25 @@ const MAX_LISTED = 15
 type Preview =
   | { area: 'movements'; fileName: string; result: MovementsResult }
   | { area: 'tasks'; fileName: string; result: TasksResult }
+  | { area: 'schedule'; fileName: string; result: ScheduleResult }
+  | { area: 'routines'; fileName: string; result: RoutinesResult }
+  | { area: 'workouts'; fileName: string; result: WorkoutsResult }
+
+function planOf(vista: Preview): ImportPlan {
+  const { fileName } = vista
+  switch (vista.area) {
+    case 'movements':
+      return { area: vista.area, fileName, rows: vista.result.rows }
+    case 'tasks':
+      return { area: vista.area, fileName, rows: vista.result.rows, newCategories: vista.result.newCategories }
+    case 'schedule':
+      return { area: vista.area, fileName, rows: vista.result.rows }
+    case 'routines':
+      return { area: vista.area, fileName, rows: vista.result.rows, newExercises: vista.result.newExercises }
+    case 'workouts':
+      return { area: vista.area, fileName, rows: vista.result.rows, newExercises: vista.result.newExercises }
+  }
+}
 
 /**
  * Ajustes › Importar (F6, D25): elegir el área, elegir el archivo, ver la
@@ -43,16 +94,23 @@ export function ImportPage() {
   const escritorio = useMediaQuery('(min-width: 1024px)')
   const enLinea = useOnline()
   const prefs = usePrefs()
-  const { timezone } = useToday()
+  const { timezone, today } = useToday()
   const sobres = useEnvelopes()
   const categorias = useTaskCategories()
   const horario = useSchedule()
+  const ejercicios = useExercises()
+  const rutinas = useRoutines()
   const importar = useRunImport()
   const [area, setArea] = useState<ImportArea>('movements')
   const [vista, setVista] = useState<Preview | null>(null)
   const [leyendo, setLeyendo] = useState(false)
 
-  const listo = sobres.data !== undefined && categorias.data !== undefined && horario.data !== undefined
+  const listo =
+    sobres.data !== undefined &&
+    categorias.data !== undefined &&
+    horario.data !== undefined &&
+    ejercicios.data !== undefined &&
+    rutinas.data !== undefined
 
   function cambiarArea(a: ImportArea) {
     setArea(a)
@@ -63,29 +121,49 @@ export function ImportPage() {
   async function elegir(e: ChangeEvent<HTMLInputElement>) {
     const archivo = e.target.files?.[0]
     e.target.value = ''
-    if (!archivo || !sobres.data || !categorias.data || !horario.data) return
+    if (!archivo || !sobres.data || !categorias.data || !horario.data || !ejercicios.data || !rutinas.data) return
     setLeyendo(true)
     importar.reset()
     try {
       const csv = parseCsv(await archivo.text())
       const ctx = { timeZone: timezone, currencyDecimals: prefs.currency_decimals, separator: csv.separator }
-      setVista(
-        area === 'movements'
-          ? {
-              area,
-              fileName: archivo.name,
-              result: readMovements(
-                csv,
-                ctx,
-                sobres.data.map((s) => ({ id: s.id, name: s.name, archived: s.archived_at !== null })),
-              ),
-            }
-          : {
-              area,
-              fileName: archivo.name,
-              result: readTasks(csv, ctx, categorias.data, horario.data.blocks, new Date()),
-            },
-      )
+      const fileName = archivo.name
+      const conRutinas = rutinas.data.routines.map((r) => ({ id: r.id, name: r.name, archived: r.archived_at !== null }))
+      const conEjercicios = ejercicios.data.map((e) => ({
+        id: e.id,
+        name: e.name,
+        measure: e.measure,
+        archived: e.archived_at !== null,
+      }))
+      switch (area) {
+        case 'movements':
+          setVista({
+            area,
+            fileName,
+            result: readMovements(
+              csv,
+              ctx,
+              sobres.data.map((s) => ({ id: s.id, name: s.name, archived: s.archived_at !== null })),
+            ),
+          })
+          break
+        case 'tasks':
+          setVista({ area, fileName, result: readTasks(csv, ctx, categorias.data, horario.data.blocks, new Date()) })
+          break
+        case 'schedule':
+          setVista({
+            area,
+            fileName,
+            result: readSchedule(csv, ctx, conRutinas, horario.data.blocks.map((b) => b.title), today),
+          })
+          break
+        case 'routines':
+          setVista({ area, fileName, result: readRoutines(csv, ctx, conEjercicios, conRutinas) })
+          break
+        case 'workouts':
+          setVista({ area, fileName, result: readWorkouts(csv, ctx, conEjercicios, conRutinas) })
+          break
+      }
     } finally {
       setLeyendo(false)
     }
@@ -93,11 +171,7 @@ export function ImportPage() {
 
   function confirmar() {
     if (!vista) return
-    const plan =
-      vista.area === 'movements'
-        ? { area: vista.area, fileName: vista.fileName, rows: vista.result.rows }
-        : { area: vista.area, fileName: vista.fileName, rows: vista.result.rows, newCategories: vista.result.newCategories }
-    importar.mutate(plan, {
+    importar.mutate(planOf(vista), {
       onSuccess: (n) => {
         setVista(null)
         showToast({ text: n === 1 ? '1 fila importada' : `${n} filas importadas` })
@@ -106,7 +180,7 @@ export function ImportPage() {
   }
 
   const errores = vista?.result.errors ?? []
-  const filas = vista?.result.rows.length ?? 0
+  const filas = vista ? planRowCount(planOf(vista)) : 0
 
   return (
     <SettingsFrame active="importar">
@@ -137,15 +211,13 @@ export function ImportPage() {
 
         <Segmented label="Qué vas a importar" options={AREAS} value={area} onChange={cambiarArea} />
 
+        {AREA_NOTE[area] && <p className="text-caption text-ink-muted">{AREA_NOTE[area]}</p>}
+
         <label
           className={`flex cursor-pointer flex-col items-center gap-1 rounded-2xl border border-dashed border-line-strong bg-surface p-6 text-center hover:border-ink-faint ${!listo || !enLinea ? 'pointer-events-none opacity-50' : ''}`}
         >
           <span className="text-body-sm font-medium">{leyendo ? 'Leyendo…' : 'Elegir archivo CSV'}</span>
-          <span className="text-caption text-ink-faint">
-            {area === 'movements'
-              ? 'Columnas: fecha, tipo, monto, sobre_origen, sobre_destino, nota, lote'
-              : 'Basta la columna titulo; las demás son opcionales'}
-          </span>
+          <span className="text-caption text-ink-faint">{COLUMNS_HINT[area]}</span>
           <input
             type="file"
             accept=".csv,text/csv"
@@ -203,27 +275,23 @@ export function ImportPage() {
             {errores.length === 0 && filas > 0 && (
               <>
                 <ul className="divide-y divide-line text-body-sm">
-                  {vista.area === 'movements'
-                    ? vista.result.rows.slice(0, 5).map((m) => (
-                        <li key={m.line} className="flex justify-between gap-3 py-1.5">
-                          <span className="truncate">
-                            {diaMes(dayOf(new Date(m.occurred_at), timezone))} · {m.note ?? KIND[m.kind]}
-                          </span>
-                          <span className="tabular-nums">{formatMoney(m.amount_minor, prefs)}</span>
-                        </li>
-                      ))
-                    : vista.result.rows.slice(0, 5).map((t) => (
-                        <li key={t.line} className="flex justify-between gap-3 py-1.5">
-                          <span className="truncate">{t.title}</span>
-                          <span className="shrink-0 text-ink-faint">{t.due_on ? diaMes(t.due_on) : ''}</span>
-                        </li>
-                      ))}
+                  {previewItems(vista, timezone, prefs).map((item) => (
+                    <li key={item.key} className="flex justify-between gap-3 py-1.5">
+                      <span className="truncate">{item.left}</span>
+                      <span className="shrink-0 text-ink-faint tabular-nums">{item.right}</span>
+                    </li>
+                  ))}
                 </ul>
-                {filas > 5 && <p className="text-caption text-ink-faint">y {filas - 5} más.</p>}
+                {vista.result.rows.length > 5 && (
+                  <p className="text-caption text-ink-faint">y {vista.result.rows.length - 5} más.</p>
+                )}
                 {vista.area === 'tasks' && vista.result.newCategories.length > 0 && (
                   <p className="text-caption text-ink-muted">
                     Se crean las categorías {vista.result.newCategories.map((c) => `«${c.name}»`).join(', ')}.
                   </p>
+                )}
+                {(vista.area === 'routines' || vista.area === 'workouts') && vista.result.newExercises.length > 0 && (
+                  <NewExercises list={vista.result.newExercises} />
                 )}
                 <Button variant="primary" onClick={confirmar} disabled={importar.isPending || !enLinea}>
                   {importar.isPending ? 'Importando…' : filas === 1 ? 'Importar 1 fila' : `Importar ${filas} filas`}
@@ -245,6 +313,57 @@ export function ImportPage() {
 }
 
 const KIND = { income: 'Ingreso', expense: 'Gasto', transfer: 'Transferencia' } as const
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+/** Las primeras cinco filas de la vista previa, como texto a la izquierda y a la derecha. */
+function previewItems(
+  vista: Preview,
+  timezone: string,
+  prefs: Parameters<typeof formatMoney>[1],
+): { key: number; left: string; right: string }[] {
+  switch (vista.area) {
+    case 'movements':
+      return vista.result.rows.slice(0, 5).map((m) => ({
+        key: m.line,
+        left: `${diaMes(dayOf(new Date(m.occurred_at), timezone))} · ${m.note ?? KIND[m.kind]}`,
+        right: formatMoney(m.amount_minor, prefs),
+      }))
+    case 'tasks':
+      return vista.result.rows.slice(0, 5).map((t) => ({ key: t.line, left: t.title, right: t.due_on ? diaMes(t.due_on) : '' }))
+    case 'schedule':
+      return vista.result.rows.slice(0, 5).map((b) => ({
+        key: b.line,
+        left: b.title,
+        right:
+          b.slots.length === 0
+            ? 'sin horario'
+            : b.slots.map((s) => `${WEEKDAY_SHORT[s.weekday] ?? ''} ${s.starts_at}`).join(' · '),
+      }))
+    case 'routines':
+      return vista.result.rows.slice(0, 5).map((r) => ({
+        key: r.line,
+        left: r.archived ? `${r.name} (archivada)` : r.name,
+        right: plural(r.items.length, 'ejercicio', 'ejercicios'),
+      }))
+    case 'workouts':
+      return vista.result.rows.slice(0, 5).map((w) => ({
+        key: w.line,
+        left: diaMes(dayOf(new Date(w.started_at), timezone)),
+        right: plural(w.sets.length, 'serie', 'series'),
+      }))
+  }
+}
+
+function NewExercises({ list }: { list: NewExercise[] }) {
+  const max = 8
+  return (
+    <p className="text-caption text-ink-muted">
+      Se crean los ejercicios {list.slice(0, max).map((e) => `«${e.name}»`).join(', ')}
+      {list.length > max ? ` y ${list.length - max} más` : ''}.
+    </p>
+  )
+}
 
 function Historial() {
   const importaciones = useImports()

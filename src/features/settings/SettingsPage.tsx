@@ -143,7 +143,7 @@ export function SettingsPage() {
           >
             <span>
               <span className="block text-body-sm font-medium">Importar</span>
-              <span className="block text-caption text-ink-faint">Carga movimientos o tareas desde un CSV</span>
+              <span className="block text-caption text-ink-faint">Carga cualquier área desde un CSV</span>
             </span>
             <span aria-hidden="true" className="text-ink-faint">›</span>
           </Link>
