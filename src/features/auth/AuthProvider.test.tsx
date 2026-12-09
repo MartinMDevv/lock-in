@@ -17,6 +17,7 @@ vi.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
       getSession: () => Promise.resolve({ data: { session: sesionDe('cuenta-a') } }),
+      getUser: () => Promise.resolve({ data: { user: null }, error: null }),
       onAuthStateChange: (cb: Aviso) => {
         avisar = cb
         return { data: { subscription: { unsubscribe: () => {} } } }

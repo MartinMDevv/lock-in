@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AuthApiError } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
 
 /**
@@ -7,21 +8,24 @@ import type { Session } from '@supabase/supabase-js'
  */
 let respuestaSignOut: { error: Error | null } = { error: null }
 let sesionDespues: Session | null = null
+let errorGetUser: Error | null = null
 
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     auth: {
       signOut: () => Promise.resolve(respuestaSignOut),
       getSession: () => Promise.resolve({ data: { session: sesionDespues } }),
+      getUser: () => Promise.resolve({ data: { user: null }, error: errorGetUser }),
     },
   },
 }))
 
-const { signOutAndForget, takeForgetRequest } = await import('./sign-out')
+const { signOutAndForget, signOutIfAccountGone, takeForgetRequest } = await import('./sign-out')
 
 beforeEach(() => {
   respuestaSignOut = { error: null }
   sesionDespues = null
+  errorGetUser = null
   takeForgetRequest()
 })
 
@@ -50,6 +54,31 @@ describe('signOutAndForget', () => {
   it('el pedido se lee una sola vez', async () => {
     await signOutAndForget('yo')
     takeForgetRequest()
+    expect(takeForgetRequest()).toBeNull()
+  })
+})
+
+describe('signOutIfAccountGone', () => {
+  it('si la cuenta se borró en otro dispositivo, cierra la sesión y olvida lo guardado', async () => {
+    errorGetUser = new AuthApiError('User from sub claim in JWT does not exist', 403, 'user_not_found')
+    expect(await signOutIfAccountGone('yo')).toBe(true)
+    expect(takeForgetRequest()).toBe('yo')
+  })
+
+  it('con la cuenta viva no hace nada', async () => {
+    expect(await signOutIfAccountGone('yo')).toBe(false)
+    expect(takeForgetRequest()).toBeNull()
+  })
+
+  it('sin señal no cierra la sesión: la app sigue funcionando sin conexión', async () => {
+    errorGetUser = new Error('Failed to fetch')
+    expect(await signOutIfAccountGone('yo')).toBe(false)
+    expect(takeForgetRequest()).toBeNull()
+  })
+
+  it('otro error de la API tampoco la cierra', async () => {
+    errorGetUser = new AuthApiError('Algo falló', 500, 'unexpected_failure')
+    expect(await signOutIfAccountGone('yo')).toBe(false)
     expect(takeForgetRequest()).toBeNull()
   })
 })

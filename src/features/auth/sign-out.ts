@@ -1,3 +1,4 @@
+import { isAuthApiError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 
 /**
@@ -33,4 +34,27 @@ export function takeForgetRequest(): string | null {
   const cuenta = porOlvidar
   porOlvidar = null
   return cuenta
+}
+
+/**
+ * Cierra una sesión guardada cuya cuenta ya no existe.
+ *
+ * Al borrar la cuenta (D30) solo se cierra la sesión del dispositivo donde se
+ * borró. En otro navegador la sesión vieja sigue guardada y su token vale
+ * hasta que vence (hasta una hora): la app se ve vacía y la pantalla de
+ * permiso del MCP falla con 403. Por eso, al abrir la app, se le pregunta una
+ * vez a Supabase por la cuenta.
+ *
+ * Solo «la cuenta no existe» (`user_not_found`) cierra la sesión. Sin señal,
+ * o con cualquier otro error, no se toca nada: la app tiene que seguir
+ * funcionando sin conexión (F5). Lo guardado de esa cuenta se olvida, porque
+ * ya no hay a dónde enviarlo.
+ *
+ * Devuelve si cerró la sesión.
+ */
+export async function signOutIfAccountGone(userId: string): Promise<boolean> {
+  const { error } = await supabase.auth.getUser()
+  if (!error || !isAuthApiError(error) || error.code !== 'user_not_found') return false
+  await signOutAndForget(userId)
+  return true
 }

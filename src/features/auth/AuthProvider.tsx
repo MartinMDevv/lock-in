@@ -8,7 +8,7 @@ import { appStore } from '@/lib/kv'
 import { forgetCache, startCachePersistence } from '@/lib/persist'
 import { closeOutbox, forgetOutbox, openOutbox } from '@/lib/outbox'
 import { forgetPlans } from '@/features/gym/session-plan'
-import { takeForgetRequest } from './sign-out'
+import { signOutIfAccountGone, takeForgetRequest } from './sign-out'
 import type { OutboxTable } from '@/lib/outbox'
 import { AuthContext } from './auth-context'
 
@@ -84,6 +84,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // El componente pudo desmontarse mientras se resolvía la promesa.
       if (!activo) return
       enFila(data.session)
+      // Una sesión guardada de una cuenta que se borró en otro dispositivo.
+      if (data.session) signOutIfAccountGone(data.session.user.id).catch(() => {})
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_evento, nueva) => {
