@@ -1,7 +1,8 @@
 # Google Calendar en las dos direcciones
 
-> **Estado:** solo diseño (8-dic-2026), **sin una línea de código**. Decisión
-> D38. Se programa después de la F4 (las dos semanas de uso), dentro de la F8.
+> **Estado:** diseño del 8-dic-2026 (D38). 9-dic: la lógica pura de la
+> sección 6 está escrita y probada en `src/core/calendar/calendar.ts`. Falta
+> todo lo que toca Google o la base: C0 (lo hace el autor) y la migración.
 
 Lock In y Google Calendar se sincronizan **en los dos sentidos**:
 
@@ -169,7 +170,7 @@ Cada paso deja algo usable y se puede probar solo.
 | Paso | Qué queda | Depende de |
 |---|---|---|
 | **C0** | Proyecto de Google: activar Calendar API, agregar los 2 permisos a la pantalla de consentimiento, cuenta propia en la lista de prueba. Secretos en Supabase (`GOOGLE_CLIENT_SECRET`) | — |
-| **C1** | Migración (3 tablas + trigger + RLS + prueba de RLS) y `core/calendar/` con pruebas | C0 |
+| **C1** | Migración (3 tablas + trigger + RLS + prueba de RLS) y `core/calendar/` con pruebas. 🚧 9-dic: `core/calendar/` hecho (16 pruebas: horario de verano, domingo, sin `valid_until`, tarea que cruza la medianoche); la migración se escribe con el autor | C0 |
 | **C2** | Conectar y desconectar desde Ajustes (`calendar-connect`, Vault, crear el calendario «Lock In») | C1 |
 | **C3** | **Leer**: eventos personales en Hoy y Horario (`calendar-events`) | C2 |
 | **C4** | **Escribir**: el Horario al calendario «Lock In» (cola + `calendar-sync` + `pg_cron`) | C2 |

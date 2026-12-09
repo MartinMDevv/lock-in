@@ -77,7 +77,7 @@ Horario, Tareas y Plata va después de implementar.
 | 3 | 🚧 **Base de Edge Functions**: carpeta, despliegue y pruebas, más [`MCP.md`](MCP.md) (escrito el 8-dic) | F8 | La comparten el MCP y Google Calendar: se arma una vez |
 | 4 | ✅ **Servidor MCP v1, v1.1 y v1.2** (D39), 9-dic: pantalla de permiso, niveles y Conexiones en producción, panel (M1) configurado y **MCP local** funcionando con las 26 herramientas. Desplegar la Edge Function (M3) queda para cuando otra persona lo necesite: el autor usa el local, que no gasta invocaciones | F8 | Pedido del autor. Llega sobre 1–3 ya firmes |
 | 5 | ✅ **Importar** CSV: formato, lector en `core/`, vista previa y deshacer. Movimientos y tareas 8-dic; horario, rutinas y sesiones 9-dic. Falta probarlo en el teléfono y la ida y vuelta en una cuenta vacía | F6 | Independiente; puede adelantarse |
-| 6 | **Google Calendar C0–C7** (D38) | F8 | Lo más grande; reutiliza lo del paso 3 |
+| 6 | 🚧 **Google Calendar C0–C7** (D38). 9-dic: la lógica pura de C1 en `core/calendar/`; C0 (proyecto de Google) lo hace el autor | F8 | Lo más grande; reutiliza lo del paso 3 |
 | 7 | **Atajos de teclado** (✅ Ajustes › Atajos, 9-dic) y **dashboards por mes** | F8 | De a poco, entre lo grande. Los cálculos quedan en `core/`, listos para extenderse en la F13 |
 | 8 | **Revisión de los paneles** Hoy, Horario, Tareas y Plata | F3 | Uno por uno, como se hizo con el Gimnasio |
 
@@ -254,7 +254,7 @@ minuto, y exportar e importar devuelve lo mismo.*
 - [x] Pantalla de importación (8-dic, **Ajustes › Importar**, movimientos y tareas): elegir área → subir → **vista previa** con errores → confirmar. Con un error no se guarda nada; si la base falla a la mitad, se borra lo que alcanzó a entrar. 9-dic: las cinco áreas (horario, rutinas y sesiones se suman). **Falta probarla en el teléfono.**
 - [x] Deshacer una importación desde Ajustes: borra su fila de `imports` y, con ella, solo lo que trajo (8-dic, en la misma pantalla, con doble confirmación).
 - [x] Exportar por área en el mismo formato, más el JSON completo (D25). 8-dic: **Ajustes › Exportar** (`/settings/export`), los archivos se arman en el navegador con la sesión de la persona; cinco CSV (movimientos, tareas, horario, rutinas, sesiones) con BOM y el JSON de las 15 tablas. **Falta probarlo en el teléfono.**
-- [ ] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales.
+- [x] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales. 9-dic: `core/csv/roundtrip.test.ts`, las cinco áreas en el orden en que se importan (rutinas → horario → tareas → sesiones), comparando por nombre. Falta hacerla una vez a mano con la base de verdad.
 
 ## F7 · Seguridad y protección de datos
 
@@ -290,7 +290,7 @@ lista. Nada de aquí es bloqueante: son mejoras a algo que ya funciona.
 | ⬜ | Barrido de fin de mes | Pregunta una vez por sobre y mes, recuerda la respuesta en `period_closures` y se puede deshacer | 🟢 |
 | ⬜ | Metas con ritmo | Cuánto falta y a qué ritmo (D21) | 🟢 |
 | ⬜ | Rutinas y racha | Rutinas configurables; racha sobre los días que tocaba (D22) | 🟢 |
-| ⬜ | **Dashboards con historial por mes** | Pedido del autor: en el gimnasio, peso y repeticiones del mes pasado contra este; en la plata, gastos de meses anteriores y los sobres archivados con el estado en que quedaron | 🟡 |
+| 🚧 | **Dashboards con historial por mes** | Pedido del autor: en el gimnasio, peso y repeticiones del mes pasado contra este; en la plata, gastos de meses anteriores y los sobres archivados con el estado en que quedaron. 9-dic: los cálculos están en `core/money/monthly.ts` (resumen por mes, cambio en puntos base, «a esta altura del mes pasado») y `core/gym/monthly.ts` (cada ejercicio este mes contra el anterior, resumen del mes); el estado de un sobre archivado ya estaba (`envelopeTotals`). **Faltan las pantallas, que se diseñan con el autor** | 🟡 |
 | ⬜ | Vista semana | El horario completo de un vistazo | 🟢 |
 | ⬜ | Medidas corporales | Peso y medidas en el tiempo | 🟢 |
 | ⬜ | Ctrl K con palabras clave | «uber» → Transporte. Solo si el uso lo pide (D28) | 🟢 |
@@ -364,7 +364,7 @@ copia; hay una sola instancia y se abre a todos.
 la PWA y la usa sin preguntar nada, y el servicio cumple la ley de datos
 personales.*
 
-- [ ] **Política de privacidad y términos de uso**, en la app y enlazados en la pantalla de consentimiento de Google. Exigidos por la Ley 21.719 y por Google para publicar.
+- [ ] **Política de privacidad y términos de uso**, en la app y enlazados en la pantalla de consentimiento de Google. Exigidos por la Ley 21.719 y por Google para publicar. 9-dic: borrador en [`PRIVACIDAD.md`](PRIVACIDAD.md), con los campos que faltan entre corchetes (responsable, correo, región de Supabase, retención de respaldos). Falta que el autor lo revise y llevarlo a una ruta pública de la app.
 - [ ] **Rotar el secreto de Google** (el del 28-oct quedó expuesto) y **publicar la app** en Google Cloud: sale del modo Prueba y entra cualquier cuenta.
 - [ ] Repetir el login con la **PWA instalada** en Android y con las dos apps de F10b.
 - [ ] Pasar la app de la prueba cerrada a **producción** en la Play Store y subir los instaladores del PC a GitHub Releases.
