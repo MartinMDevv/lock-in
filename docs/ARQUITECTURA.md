@@ -11,13 +11,14 @@ GitHub, sin dejar de ser cercano para quien lo mantiene.
 ```
 src/
 ├── core/          ← LÓGICA DE NEGOCIO. Sin React, sin Supabase, sin DOM.
-│   ├── money/       reparto de ingresos, saldos, topes, montos escritos, presets
-│   ├── gym/         peso en kg/lb, rachas, récords, la vez pasada, presets
+│   ├── money/       reparto de ingresos, saldos, topes, montos escritos, presets, resumen por mes
+│   ├── gym/         peso en kg/lb, rachas, récords, la vez pasada, presets, este mes contra el anterior
 │   ├── schedule/    qué bloques caen en un día, el actual y el siguiente
 │   ├── tasks/       agrupar y ordenar tareas por día o categoría
 │   ├── time/        días 'AAAA-MM-DD' en la zona del perfil
 │   ├── sync/        la cola sin señal: qué falla se reintenta, orden, esperas, DLQ
-│   └── csv/         el formato CSV (FORMATO_CSV.md): escribir para exportar; leer y validar al importar
+│   ├── csv/         el formato CSV (FORMATO_CSV.md): escribir para exportar; leer y validar al importar
+│   └── calendar/    Google Calendar (D38): Horario y tareas a eventos, cambios de la serie, conflictos
 │
 ├── lib/           ← Infraestructura
 │   ├── env.ts       variables de entorno validadas con Zod al arrancar
