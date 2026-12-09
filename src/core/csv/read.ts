@@ -20,7 +20,7 @@ import type { MovementKind } from './format.ts'
 export const MAX_IMPORT_ROWS = 5000
 
 /** Los 10 colores de `tag_color`, como en `components/ui/tag-colors.ts`. */
-const TAG_COLOR_KEYS = ['azul', 'cian', 'verde', 'lima', 'ambar', 'naranja', 'rojo', 'rosa', 'violeta', 'gris'] as const
+export const TAG_COLOR_KEYS = ['azul', 'cian', 'verde', 'lima', 'ambar', 'naranja', 'rojo', 'rosa', 'violeta', 'gris'] as const
 export type TagColorKey = (typeof TAG_COLOR_KEYS)[number]
 
 export interface RowIssue {
@@ -117,12 +117,12 @@ export function readInstant(text: string, timeZone: string): string | null {
 
 // ── Encabezado ──────────────────────────────────────────────────────────────
 
-interface Columns {
+export interface Columns {
   get: (cells: string[], name: string) => string
 }
 
 /** Ubica cada columna por su nombre. Devuelve los errores si falta una obligatoria. */
-function columns(
+export function columns(
   csv: ParsedCsv,
   known: readonly string[],
   required: readonly string[],
