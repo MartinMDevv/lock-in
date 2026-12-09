@@ -159,9 +159,15 @@ describe('guía de la primera vez', () => {
     expect(buildGuide({ ...plan, livingMinor: 0 })).toBeNull()
   })
 
-  it('el ejemplo antes del primer ingreso parte de lo que piden los fijos', () => {
-    expect(exampleIncomes(201_400, 100_000, 0)).toEqual([201_000, 403_000, 604_000])
-    expect(exampleIncomes(0, 100_000, 0)).toEqual([100_000, 200_000, 300_000])
+  it('el ejemplo antes del primer ingreso usa montos redondos que cubren los fijos', () => {
+    expect(exampleIncomes(27_000, 100_000, 0)).toEqual([50_000, 100_000, 200_000])
+    expect(exampleIncomes(201_400, 100_000, 0)).toEqual([500_000, 1_000_000, 2_000_000])
+    expect(exampleIncomes(100_000, 100_000, 0)).toEqual([100_000, 200_000, 500_000])
+    expect(exampleIncomes(0, 100_000, 0)).toEqual([100_000, 200_000, 500_000])
+    expect(exampleIncomes(3_000, 100_000, 0)).toEqual([5_000, 10_000, 20_000])
+    // Con decimales (USD), en centavos: 1.000,00 · 2.000,00 · 5.000,00.
+    expect(exampleIncomes(0, 100_000, 2)).toEqual([100_000, 200_000, 500_000])
+    expect(exampleIncomes(45_050, 100_000, 2)).toEqual([50_000, 100_000, 200_000])
   })
 })
 

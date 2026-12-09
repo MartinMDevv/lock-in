@@ -224,11 +224,18 @@ export function gradualSteps(plan: GuidePlan, decimals: number): number[] {
 }
 
 /**
- * Los ingresos del ejemplo antes del primer ingreso de verdad: uno que apenas
- * cubre los fijos, el doble y el triple, redondeados a $1.000. Sin fijos, se
- * parte de `fallbackMinor`.
+ * Los ingresos del ejemplo antes del primer ingreso de verdad: montos
+ * redondos de la escala 1-2-5 (…, 10.000, 20.000, 50.000, 100.000…). El
+ * primero es el más chico que cubre los fijos y le siguen los dos siguientes
+ * de la escala. Sin fijos, se parte de `fallbackMinor`.
  */
 export function exampleIncomes(fixedTotalMinor: number, fallbackMinor: number, decimals: number): number[] {
   const base = fixedTotalMinor > 0 ? fixedTotalMinor : fallbackMinor
-  return [1, 2, 3].map((k) => Math.max(1_000 * 10 ** decimals, roundTo(base * k, 1_000, decimals)))
+  const escala: number[] = []
+  for (let potencia = 10 ** decimals; escala.length < 3; potencia *= 10) {
+    for (const k of [1, 2, 5]) {
+      if (k * potencia >= base && escala.length < 3) escala.push(k * potencia)
+    }
+  }
+  return escala
 }

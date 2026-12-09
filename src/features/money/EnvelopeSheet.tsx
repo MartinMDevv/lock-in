@@ -150,7 +150,7 @@ function Formulario({
   const orden = envelope?.sort_order ?? Math.max(-1, ...(sobres.data ?? []).map((x) => x.sort_order)) + 1
   const otroResidual = otros.find((o) => o.fill_rule === 'residual')
 
-  // El ingreso del ejemplo: el mismo «doble de los fijos» que se ve antes del primer ingreso.
+  // El ingreso del ejemplo: el del medio de los que se ven antes del primer ingreso.
   const fijosOtros = otros.filter((o) => o.fill_rule === 'fixed').reduce((s, o) => s + o.fill_value, 0)
   const ejemplo = exampleIncomes(fijosOtros, EJEMPLO_MINOR, decimals)[1] ?? EJEMPLO_MINOR
 
