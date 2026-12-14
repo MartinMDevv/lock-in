@@ -133,21 +133,86 @@ export const IconoLapiz = (p: Props) => (
   </Base>
 )
 
-export const IconoBuscar = (p: Props) => (
+/** Ajustes v2: la cuenta. */
+export const IconoPersona = (p: Props) => (
   <Base {...p}>
-    <path d="M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4" />
+    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 20a7 7 0 0 1 14 0" />
   </Base>
 )
 
-/** Una tarjeta, para «clic derecho en un sobre». */
-export const IconoTarjeta = (p: Props) => (
+/** Preferencias: dos controles deslizantes. */
+export const IconoControles = (p: Props) => (
   <Base {...p}>
-    <path d="M5 4h14v16H5zM9 9h6M9 13h4" />
+    <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4" />
   </Base>
 )
 
-export const IconoTelefono = (p: Props) => (
+/** Apariencia: un círculo mitad y mitad. */
+export const IconoApariencia = (p: Props) => (
   <Base {...p}>
-    <path d="M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM11 18h2" />
+    <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18M12 8h5M12 13h7M12 18h4" />
+  </Base>
+)
+
+/** Atajos de teclado. */
+export const IconoTeclado = (p: Props) => (
+  <Base {...p}>
+    <path d="M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10" />
+  </Base>
+)
+
+/** Conexiones: un enchufe. */
+export const IconoEnchufe = (p: Props) => (
+  <Base {...p}>
+    <path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5" />
+  </Base>
+)
+
+/** Importar: subir un archivo. */
+export const IconoSubir = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 16V5M7 10l5-5 5 5M5 20h14" />
+  </Base>
+)
+
+/** Exportar: bajar un archivo. */
+export const IconoDescargar = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+  </Base>
+)
+
+/** Una IA conectada. */
+export const IconoIA = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />
+  </Base>
+)
+
+/** Salir de la cuenta. */
+export const IconoSalir = (p: Props) => (
+  <Base {...p}>
+    <path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h11" />
+  </Base>
+)
+
+/** Entrar a una fila. */
+export const IconoDerecha = (p: Props) => (
+  <Base {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Base>
+)
+
+/** Volver. */
+export const IconoIzquierda = (p: Props) => (
+  <Base {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Base>
+)
+
+/** Algo que conviene mirar antes de seguir. */
+export const IconoAviso = (p: Props) => (
+  <Base {...p}>
+    <path d="M12 4l9 16H3zM12 10v4M12 17v.01" />
   </Base>
 )

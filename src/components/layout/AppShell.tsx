@@ -12,6 +12,8 @@ import { TasksPage } from '@/features/tasks/TasksPage'
 import { GymPage } from '@/features/gym/GymPage'
 import { MoneyPage } from '@/features/money/MoneyPage'
 import { IconoMas } from '@/components/ui/icons'
+import { Avatar } from '@/components/ui/Avatar'
+import { iniciales } from '@/lib/initials'
 import { SyncStatus } from './SyncStatus'
 import { useAuth } from '@/features/auth/auth-context'
 import { useFirstRunTimezone, useProfile, useProfileTheme } from '@/features/settings/profile'
@@ -36,19 +38,6 @@ function anchoDeRuta(pathname: string): string {
   if (pathname === '/tasks') return 'lg:max-w-190'
   if (pathname === '/schedule') return 'lg:max-w-360'
   return 'lg:max-w-320'
-}
-
-/** Hasta dos iniciales del nombre; si no hay nombre, la del correo. */
-function iniciales(nombre: string | null | undefined, correo: string | undefined): string {
-  const palabras = (nombre ?? '').trim().split(/\s+/).filter(Boolean)
-  if (palabras.length > 0) {
-    return palabras
-      .slice(0, 2)
-      .map((p) => p.charAt(0))
-      .join('')
-      .toUpperCase()
-  }
-  return (correo ?? '?').charAt(0).toUpperCase()
 }
 
 /**
@@ -80,6 +69,8 @@ export function AppShell() {
   // la barra y el + se esconden igual que en la sesión, para no quedar encima de él.
   const escribiendo = useTyping()
   const esconderAbajo = enSesion || escribiendo
+  // Ajustes trae su propio título y no lleva el +: tapaba los interruptores de abajo (Ajustes v2).
+  const enAjustes = pathname === '/settings' || pathname.startsWith('/settings/')
 
   const escritorio = useMediaQuery('(min-width: 1024px)')
   const [menuCerrado, setMenuCerrado] = useState(leerMenuCerrado)
@@ -92,6 +83,7 @@ export function AppShell() {
     ...Object.fromEntries(AREAS.map((a, i) => [String(i + 1), () => void navigate(a.to)])),
     n: () => setRegistrando(true),
     '[': alternarMenu,
+    '?': () => void navigate('/settings/shortcuts'),
   })
 
   // Deslizar entre áreas (teléfono). Al llegar se navega sin el fundido de
@@ -121,17 +113,21 @@ export function AppShell() {
       })
     : []
 
-  // Ctrl K (⌘K en Mac) abre Registrar mientras no exista la paleta de comandos.
+  // Ctrl K (⌘K en Mac) abre Registrar mientras no exista la paleta de comandos,
+  // y Ctrl , abre Ajustes.
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const tecla = e.key.toLowerCase()
+      if (tecla !== 'k' && tecla !== ',') return
       if (document.querySelector('dialog[open]')) return
       e.preventDefault()
-      setRegistrando(true)
+      if (tecla === 'k') setRegistrando(true)
+      else void navigate('/settings')
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [navigate])
 
   // overflow-x-clip: durante el fundido de entrada el contenido se corre
   // 10 px a la derecha. Sin recortarlo, Chrome en Android agranda la
@@ -161,30 +157,33 @@ export function AppShell() {
         {/* La pista: lo que se mueve con el dedo. Las vecinas van a los costados,
             ya armadas, para que al deslizar no haya que construir nada. */}
         <div ref={pista} className="relative flex grow flex-col">
-          {/* Cabecera del teléfono: título del área y el avatar, que abre Ajustes. */}
-          <header className={`flex items-center justify-between px-4 pt-4 pb-2 lg:hidden ${enSesion ? 'hidden' : ''}`}>
-            <h1 className="text-title font-semibold">{tituloDeRuta(pathname)}</h1>
-            <NavLink to="/settings" aria-label="Ajustes" className="rounded-full">
-              <Avatar iniciales={avatar} className="size-11" />
-            </NavLink>
-          </header>
+          {/* Cabecera del teléfono: título del área y el avatar, que abre Ajustes. Ajustes trae la suya. */}
+          {!enAjustes && (
+            <header className={`flex items-center justify-between px-4 pt-4 pb-2 lg:hidden ${enSesion ? 'hidden' : ''}`}>
+              <h1 className="text-title font-semibold">{tituloDeRuta(pathname)}</h1>
+              <NavLink to="/settings" aria-label="Ajustes" className="rounded-full">
+                <Avatar iniciales={avatar} className="size-11" />
+              </NavLink>
+            </header>
+          )}
 
           {/* pb en teléfono: aire para que la barra y el + no tapen lo último.
               La key reinicia el contenedor al cambiar de área, y eso dispara el
               fundido con 10 px de desplazamiento del diseño (salvo si se llegó
-              deslizando: ahí la pantalla ya entró con el dedo). */}
+              deslizando: ahí la pantalla ya entró con el dedo). Ajustes es una sola
+              pantalla con su menú: sus secciones se animan adentro. */}
           <main
-            key={pathname}
+            key={enAjustes ? '/settings' : pathname}
             className={`mx-auto w-full grow px-4 pt-3 transition-[opacity,translate] ${
               enSesion ? 'pb-[calc(24px+env(safe-area-inset-bottom))]' : 'pb-[calc(160px+env(safe-area-inset-bottom))]'
             } duration-(--duration-base) ease-out ${
-              pathname.startsWith('/settings') ? 'lg:px-16 lg:py-14' : 'lg:px-14 lg:pt-10 lg:pb-10'
+              enAjustes ? 'lg:px-16 lg:py-14' : 'lg:px-14 lg:pt-10 lg:pb-10'
             } ${
               porDeslizar ? '' : 'starting:translate-x-2.5 starting:opacity-0'
             } ${anchoDeRuta(pathname)}`}
           >
             {/* Ajustes pone su título sobre su lista de secciones: aquí se repetiría. */}
-            {!pathname.startsWith('/settings') && (
+            {!enAjustes && (
               <h1 className="mb-6 hidden text-title font-semibold lg:block">{tituloDeRuta(pathname)}</h1>
             )}
             <Outlet />
@@ -217,9 +216,9 @@ export function AppShell() {
         aria-label="Registrar"
         aria-expanded={registrando}
         onClick={() => setRegistrando(true)}
-        inert={enSesion}
+        inert={enSesion || enAjustes}
         className={`fixed right-4 bottom-[calc(80px+env(safe-area-inset-bottom))] z-20 grid size-14 place-items-center rounded-2xl bg-accent text-accent-ink shadow-fab transition-[scale,translate] duration-(--duration-moderate) ease-out active:scale-94 lg:hidden ${
-          esconderAbajo ? 'translate-y-[calc(100%+120px)]' : ''
+          esconderAbajo || enAjustes ? 'translate-y-[calc(100%+120px)]' : ''
         }`}
       >
         <IconoMas
@@ -276,17 +275,6 @@ export function AppShell() {
       {/* Sin señal, lo pendiente de sincronizar y lo que no se pudo guardar (F5). */}
       <SyncStatus />
     </div>
-  )
-}
-
-function Avatar({ iniciales, className }: { iniciales: string; className: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full border border-line bg-surface-raised text-caption font-medium text-ink-muted ${className}`}
-    >
-      {iniciales}
-    </span>
   )
 }
 

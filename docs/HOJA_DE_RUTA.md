@@ -218,6 +218,10 @@ probarla en el teléfono** y medir los 5 segundos con cronómetro.
   - Gasto: los chips muestran el saldo de cada sobre (en rojo si el monto no alcanza) y una línea dice cómo queda el elegido: neutra, ámbar desde el 85 % del tope, roja si queda negativo (`balance.ts › expenseStatus`). Nunca impide guardar.
   - Ctrl+Z deshace desde el toast en el escritorio.
 - [x] **Paquete de diseño (6): Ajustes y Archivados en el escritorio** (31-oct-2026). Desde 1024 px, Ajustes lleva su título y la lista de secciones a la izquierda (220 px), sin el título repetido ni «← Ajustes». Archivados tiene encabezado con pestañas y buscador (que se oculta sin nada que buscar); con datos, lista e historial lado a lado si el contenido mide al menos 1100 px, y si no, el historial se abre encima. La vista vacía explica cómo archivar. El menú lateral dice «lock in» en minúsculas y marca Ajustes en lima. Notificaciones y Atajos de teclado, que el diseño pone en la lista, quedan pendientes: Atajos en F8 y Notificaciones en F9.
+- [x] **Ajustes v2** (13-dic-2026, paquete `ajustes_v2_handoff`; reemplaza la vista del paquete 6). Una sección por pantalla: en el teléfono `/settings` es un índice con el estado de cada una en una línea; en el escritorio, menú de 280 px y solo la sección elegida. El marco es `SettingsLayout.tsx` y la lista, `sections.ts`. Cuenta reúne cerrar sesión y borrar la cuenta; Archivados suma las rutinas; Importar va en tres pasos con plantilla; Exportar deja elegir formato y áreas. Atajos nuevos: `?` y Ctrl `,`. Sin migración. **Falta probarlo en el teléfono.** Distinto del diseño, a propósito:
+  - Conexiones sigue con los tres niveles de D39, que son los que hace cumplir la base, y no con un interruptor por área. Desconectar pide un segundo toque porque no se puede deshacer.
+  - Importar no omite filas con error: no guarda nada hasta que el archivo esté bien. Deshacer no vence a las 24 horas.
+  - Ctrl K sigue abriendo Registrar (D28), y las animaciones no se apagan (D35).
 - [ ] Los saldos suman todos los movimientos en el navegador, pidiéndolos de a 1.000. Con años de uso conviene una vista que sume en la base (una migración).
 
 ## F4 · PWA y uso de prueba
@@ -296,7 +300,7 @@ lista. Nada de aquí es bloqueante: son mejoras a algo que ya funciona.
 | ⬜ | Ctrl K con palabras clave | «uber» → Transporte. Solo si el uso lo pide (D28) | 🟢 |
 | ⬜ | Exportar a PDF | Resumen imprimible con `window.print()` (D25) | 🟢 |
 | ⬜ | Widget en la pantalla de inicio | «Disponible hoy» o el bloque que sigue, sin abrir la app. Solo existe con la app de Capacitor (F10b) y es código nativo aparte, en Kotlin (D34) | 🟢 |
-| ✅ | **Ajustes › Atajos de teclado** | Pedido del autor (31-oct): la sección que el paquete de diseño (6) pone en la lista de Ajustes. Muestra los atajos que ya existen: 1–5 (áreas), N (registrar), `[` (menú lateral), Ctrl K, `/` (buscar en Archivados), Ctrl+Z (deshacer), Ctrl+Enter (guardar un sobre) y E/A/Supr en el menú de un sobre. 9-dic: `/settings/shortcuts`, solo en la lista del escritorio (en el teléfono no hay teclado). La lista es a mano: un atajo nuevo se suma ahí | 🟡 |
+| ✅ | **Ajustes › Atajos de teclado** | Pedido del autor (31-oct): la sección que el paquete de diseño (6) pone en la lista de Ajustes. Muestra los atajos que ya existen: 1–5 (áreas), N (registrar), `[` (menú lateral), Ctrl K, `?` y Ctrl `,` (13-dic), `/` (buscar en Archivados), Ctrl+Z (deshacer), Ctrl+Enter (guardar un sobre) y E/A/Supr en el menú de un sobre. 9-dic: `/settings/shortcuts`, solo en la lista del escritorio (en el teléfono no hay teclado). La lista es a mano: un atajo nuevo se suma ahí | 🟡 |
 
 ## F9 · Notificaciones (prueba de concepto)
 

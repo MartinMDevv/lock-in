@@ -247,7 +247,7 @@ export function useRunImport() {
         await supabase.from('imports').delete().eq('id', importId)
         throw e
       }
-      return planRowCount(plan)
+      return { importId, rows: planRowCount(plan) }
     },
     // Lo importado aparece en todas las áreas: se refresca todo.
     onSettled: () => qc.invalidateQueries(),

@@ -19,11 +19,15 @@ import { RoutinesPage } from '@/features/gym/RoutinesPage'
 import { HistoryPage, SessionDetailPage } from '@/features/gym/HistoryPage'
 import { ProgressPage } from '@/features/gym/ProgressPage'
 import { MoneyPage } from '@/features/money/MoneyPage'
-import { SettingsPage } from '@/features/settings/SettingsPage'
+import { SettingsLayout } from '@/features/settings/SettingsLayout'
+import { SettingsIndex } from '@/features/settings/SettingsIndex'
+import { AccountPage } from '@/features/settings/AccountPage'
+import { PreferencesPage } from '@/features/settings/PreferencesPage'
+import { AppearancePage } from '@/features/settings/AppearancePage'
+import { GymSettingsPage } from '@/features/settings/GymSettingsPage'
 import { ArchivedPage } from '@/features/settings/ArchivedPage'
 import { ExportPage } from '@/features/settings/ExportPage'
 import { ImportPage } from '@/features/settings/ImportPage'
-import { DeleteAccountPage } from '@/features/settings/DeleteAccountPage'
 import { ConnectionsPage } from '@/features/settings/ConnectionsPage'
 import { ShortcutsPage } from '@/features/settings/ShortcutsPage'
 import { ConsentPage } from '@/features/oauth/ConsentPage'
@@ -70,13 +74,21 @@ function Rutas() {
           <Route path="gym/history/:workoutId" element={<SessionDetailPage />} />
           <Route path="gym/progress" element={<ProgressPage />} />
           <Route path="money" element={<MoneyPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="settings/archived" element={<ArchivedPage />} />
-          <Route path="settings/import" element={<ImportPage />} />
-          <Route path="settings/export" element={<ExportPage />} />
-          <Route path="settings/connections" element={<ConnectionsPage />} />
-          <Route path="settings/shortcuts" element={<ShortcutsPage />} />
-          <Route path="settings/delete-account" element={<DeleteAccountPage />} />
+          <Route path="settings" element={<SettingsLayout />}>
+            <Route index element={<SettingsIndex />} />
+            <Route path="account" element={<AccountPage />} />
+            <Route path="preferences" element={<PreferencesPage />} />
+            <Route path="appearance" element={<AppearancePage />} />
+            <Route path="gym" element={<GymSettingsPage />} />
+            <Route path="shortcuts" element={<ShortcutsPage />} />
+            <Route path="archived" element={<ArchivedPage />} />
+            <Route path="connections" element={<ConnectionsPage />} />
+            <Route path="import" element={<ImportPage />} />
+            <Route path="export" element={<ExportPage />} />
+            {/* Borrar la cuenta vive en Cuenta desde Ajustes v2. */}
+            <Route path="delete-account" element={<Navigate to="/settings/account" replace />} />
+            <Route path="*" element={<Navigate to="/settings" replace />} />
+          </Route>
           {/* Cualquier otra cosa vuelve a Hoy: con tan pocas rutas fijas, una
               pantalla de "no encontrado" sería más ruido que ayuda. */}
           <Route path="*" element={<Navigate to="/" replace />} />

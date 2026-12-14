@@ -5,6 +5,7 @@ import {
   movementsCsv,
   routinesCsv,
   scheduleCsv,
+  settingsCsv,
   tasksCsv,
   workoutsCsv,
 } from './format.ts'
@@ -199,6 +200,29 @@ describe('workoutsCsv', () => {
       [...sesion, 'Press banca', 'peso', 'libre', 'pecho', '1', '10', '40', '', '', 'si'],
       [...sesion, 'Press banca', 'peso', 'libre', 'pecho', '2', '8', '62.5', '', '8', 'no'],
       [...sesion, 'Plancha', 'tiempo', '', '', '1', '', '', '45', '', 'no'],
+    ])
+  })
+})
+
+describe('settingsCsv', () => {
+  it('saca lo que la persona eligió, sin ids ni fechas internas', () => {
+    const { header, rows } = settingsCsv({
+      id: 'usuario-1',
+      display_name: 'Persona',
+      week_starts_on: 1,
+      theme: 'dark',
+      gym_show_rpe: false,
+      gym_rest_seconds: 90,
+      gym_welcome_seen_at: '2026-01-01T00:00:00Z',
+      created_at: '2026-01-01T00:00:00Z',
+    })
+    expect(header).toEqual(['ajuste', 'valor'])
+    expect(rows).toEqual([
+      ['nombre', 'Persona'],
+      ['semana_parte_el', 'lunes'],
+      ['tema', 'dark'],
+      ['gym_show_rpe', 'no'],
+      ['gym_rest_seconds', '90'],
     ])
   })
 })

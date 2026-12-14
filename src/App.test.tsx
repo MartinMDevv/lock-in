@@ -144,7 +144,12 @@ vi.mock('@/lib/leave', () => ({ leaveTo: (url: string) => salidas.push(url) }))
 
 // Los archivos de Exportar no se descargan en la prueba: se anotan.
 let descargas: { nombre: string; contenido: string; mime: string }[] = []
+let binarios: { nombre: string; blob: Blob }[] = []
 vi.mock('@/lib/download', () => ({
+  withBom: (contenido: string) => contenido,
+  downloadBlob: (nombre: string, blob: Blob) => {
+    binarios.push({ nombre, blob })
+  },
   downloadText: (nombre: string, contenido: string, mime: string) => {
     descargas.push({ nombre, contenido, mime })
   },
@@ -162,6 +167,8 @@ describe('esqueleto de la aplicación', () => {
     filas = {}
     sinRed = false
     descargas = []
+    binarios = []
+    localStorage.clear()
     llamadasRpc = []
     salidas = []
     sessionStorage.clear()
@@ -283,8 +290,59 @@ describe('esqueleto de la aplicación', () => {
     render(<App />)
 
     await usuarioHaceClicEn('Ajustes')
-    expect(await screen.findByText('Sesión iniciada como')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Persona/ })).toHaveAttribute('href', '/settings/account')
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    // En el teléfono no hay teclado físico: los atajos no están en el índice.
+    expect(screen.queryByRole('link', { name: /Atajos/ })).not.toBeInTheDocument()
+  })
+
+  it('el índice de Ajustes resume cada sección, y de una sección se vuelve a él', async () => {
+    sesion = sesionSimulada
+    filas = { envelopes: [{ id: 's1', name: 'Viejo', archived_at: '2026-12-01T12:00:00Z' }] }
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+    const usuario = userEvent.setup()
+
+    const preferencias = await screen.findByRole('link', { name: /^Preferencias/ })
+    await waitFor(() => expect(preferencias).toHaveTextContent('CLP · kg · semana desde el lunes'))
+    expect(screen.getByRole('link', { name: /^Gimnasio.*Descanso/ })).toHaveTextContent('Descanso 90 s · salto 2,5 kg')
+    await waitFor(() => expect(screen.getByRole('link', { name: /^Archivados/ })).toHaveTextContent('1 elemento'))
+    await waitFor(() => expect(screen.getByRole('link', { name: /^Conexiones/ })).toHaveTextContent('1 conectada · Claude'))
+
+    await usuario.click(preferencias)
+    expect(await screen.findByRole('heading', { name: 'Preferencias', level: 1 })).toBeInTheDocument()
+    await usuario.click(screen.getAllByRole('link', { name: 'Ajustes' })[0]!)
+    expect(await screen.findByRole('heading', { name: 'Ajustes', level: 1 })).toBeInTheDocument()
+  })
+
+  it('en el escritorio, Ajustes abre Preferencias y el menú muestra una sección a la vez', async () => {
+    sesion = sesionSimulada
+    const ancho = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation(
+        (query: string) =>
+          ({ matches: query.includes('min-width: 1024px'), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList,
+      )
+    try {
+      window.history.pushState({}, '', '/settings')
+      render(<App />)
+      const usuario = userEvent.setup()
+      const menu = within(await screen.findByRole('navigation', { name: 'Secciones de Ajustes' }))
+      await waitFor(() => expect(menu.getByRole('link', { name: 'Preferencias' })).toHaveAttribute('aria-current', 'page'))
+      expect(await screen.findByLabelText('Nombre')).toBeInTheDocument()
+
+      await usuario.click(menu.getByRole('link', { name: 'Apariencia' }))
+      expect(await screen.findByRole('radio', { name: 'Claro' })).toBeInTheDocument()
+      expect(screen.queryByLabelText('Nombre')).not.toBeInTheDocument()
+
+      // «?» abre la lista de atajos y Ctrl , vuelve a Ajustes.
+      await usuario.keyboard('?')
+      expect(await screen.findByRole('heading', { name: 'Atajos de teclado', level: 2 })).toBeInTheDocument()
+      await usuario.keyboard('{Control>},{/Control}')
+      expect(await screen.findByRole('heading', { name: 'Preferencias', level: 2 })).toBeInTheDocument()
+    } finally {
+      ancho.mockRestore()
+    }
   })
 
   it('Ajustes muestra las preferencias guardadas en el perfil', async () => {
@@ -292,6 +350,7 @@ describe('esqueleto de la aplicación', () => {
     render(<App />)
 
     await usuarioHaceClicEn('Ajustes')
+    await usuarioHaceClicEn(/^Preferencias/)
     expect(await screen.findByLabelText('Nombre')).toHaveValue('Persona')
     expect(screen.getByRole('button', { name: 'Moneda: CLP · Peso chileno' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Zona horaria: Santiago · América' })).toBeInTheDocument()
@@ -303,6 +362,7 @@ describe('esqueleto de la aplicación', () => {
     const usuario = userEvent.setup()
 
     await usuarioHaceClicEn('Ajustes')
+    await usuarioHaceClicEn(/^Preferencias/)
     expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
 
     await usuario.click(await screen.findByRole('button', { name: 'Moneda: CLP · Peso chileno' }))
@@ -320,6 +380,7 @@ describe('esqueleto de la aplicación', () => {
     const usuario = userEvent.setup()
 
     await usuarioHaceClicEn('Ajustes')
+    await usuarioHaceClicEn(/^Preferencias/)
     await usuario.click(await screen.findByRole('button', { name: 'Zona horaria: Santiago · América' }))
     await usuario.click(screen.getByRole('button', { name: /^Europa/ }))
     const ciudades = within(screen.getByRole('radiogroup', { name: 'Ciudades de Europa' }))
@@ -348,6 +409,7 @@ describe('esqueleto de la aplicación', () => {
     const usuario = userEvent.setup()
 
     await usuarioHaceClicEn('Ajustes')
+    await usuarioHaceClicEn(/^Preferencias/)
     await usuario.click(await screen.findByRole('button', { name: 'Zona horaria: Santiago · América' }))
     await usuario.type(screen.getByRole('searchbox', { name: 'Buscar ciudad' }), 'lima')
     const zonas = within(screen.getByRole('radiogroup', { name: 'Zona horaria' }))
@@ -366,13 +428,14 @@ describe('esqueleto de la aplicación', () => {
     render(<App />)
 
     await usuarioHaceClicEn('Ajustes')
+    await usuarioHaceClicEn(/^Apariencia/)
     const claro = await screen.findByRole('radio', { name: 'Claro' })
     expect(document.documentElement.dataset.theme).toBe('system')
-    expect(screen.getByRole('radio', { name: 'Sistema' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Sistema' })).toBeChecked()
 
     await userEvent.setup().click(claro)
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(await screen.findByRole('radio', { name: 'Claro' })).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Claro' })).toBeChecked())
     expect(cambios).toEqual({ theme: 'light' })
   })
 })
@@ -387,6 +450,8 @@ describe('cáscara', () => {
     filas = {}
     sinRed = false
     descargas = []
+    binarios = []
+    localStorage.clear()
     llamadasRpc = []
     salidas = []
     sessionStorage.clear()
@@ -921,17 +986,27 @@ describe('cáscara', () => {
       render(<App />)
 
       expect(await screen.findByRole('heading', { name: 'Archivados', level: 2 })).toBeInTheDocument()
-      // La vista del teléfono no se reutiliza: sin «← Ajustes» y con la lista de secciones marcada.
-      expect(screen.queryByRole('link', { name: '← Ajustes' })).not.toBeInTheDocument()
       const secciones = screen.getByRole('navigation', { name: 'Secciones de Ajustes' })
       expect(within(secciones).getByRole('link', { name: 'Archivados' })).toHaveAttribute('aria-current', 'page')
-      // Vacío: explica cómo archivar y no muestra el buscador.
-      expect(screen.getByText('No tienes sobres archivados')).toBeInTheDocument()
-      expect(screen.getByText('Cómo archivar')).toBeInTheDocument()
+      // Vacío: dice de dónde sale lo archivado y no muestra el buscador.
+      expect(await screen.findByText('No hay sobres archivados')).toBeInTheDocument()
       expect(screen.queryByRole('searchbox', { name: 'Buscar en archivados' })).not.toBeInTheDocument()
     } finally {
       ancho.mockRestore()
     }
+  })
+
+  it('Archivados: una rutina se restaura con un toque y ofrece Deshacer', async () => {
+    const t = '2026-12-01T12:00:00Z'
+    filas = { routines: [{ id: 'r1', name: 'Torso viejo', sort_order: 0, archived_at: t, created_at: t }], routine_exercises: [] }
+    window.history.pushState({}, '', '/settings/archived')
+    render(<App />)
+
+    await userEvent.click(await screen.findByRole('radio', { name: 'Rutinas · 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Restaurar Torso viejo' }))
+    await waitFor(() => expect(escrituras).toEqual(['update routines']))
+    expect(await screen.findByText('Restauraste Torso viejo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeInTheDocument()
   })
 
   it('en el escritorio, 1–5 cambian de área y N abre Registrar', async () => {
@@ -947,13 +1022,13 @@ describe('cáscara', () => {
   })
 
   it('los atajos no se disparan mientras se escribe', async () => {
-    window.history.pushState({}, '', '/settings')
+    window.history.pushState({}, '', '/settings/preferences')
     render(<App />)
     const usuario = userEvent.setup()
 
     await usuario.type(await screen.findByLabelText('Nombre'), '5')
     expect(screen.getByLabelText('Nombre')).toHaveValue('Persona5')
-    expect(await tituloDelArea()).toBe('Ajustes')
+    expect(await tituloDelArea()).toBe('Preferencias')
   })
 
   it('el avatar muestra las iniciales del nombre del perfil', async () => {
@@ -961,7 +1036,7 @@ describe('cáscara', () => {
     expect((await screen.findAllByText('P')).length).toBeGreaterThan(0)
   })
 
-  it('Exportar descarga cada área en CSV y todo en un JSON', async () => {
+  it('Exportar descarga lo elegido: un CSV suelto, un .zip o un JSON', async () => {
     sesion = sesionSimulada
     filas = {
       envelopes: [{ id: 'sobre-1', name: 'Vida diaria' }],
@@ -982,9 +1057,20 @@ describe('cáscara', () => {
     render(<App />)
 
     await userEvent.click(await screen.findByRole('link', { name: /^Exportar/ }))
-    expect(await screen.findByRole('heading', { name: 'Exportar', level: 2 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Exportar', level: 1 })).toBeInTheDocument()
+    expect(screen.getByText('Último: nunca')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Descargar Plata' }))
+    // Todo en CSV va en un .zip con un archivo por área.
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar lock-in.zip' }))
+    await waitFor(() => expect(binarios).toHaveLength(1))
+    expect(binarios[0]?.nombre).toMatch(/^lock-in-\d{4}-\d{2}-\d{2}\.zip$/)
+    expect(await screen.findByText('Último: hoy')).toBeInTheDocument()
+
+    // Solo Plata baja suelto, listo para volver a importarlo.
+    for (const area of ['Horario', 'Tareas', 'Gimnasio', 'Ajustes']) {
+      await userEvent.click(screen.getByRole('checkbox', { name: area }))
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar lock-in-movimientos.csv' }))
     await waitFor(() => expect(descargas).toHaveLength(1))
     const csv = descargas[0]
     expect(csv?.nombre).toMatch(/^lock-in-movimientos-\d{4}-\d{2}-\d{2}\.csv$/)
@@ -994,12 +1080,18 @@ describe('cáscara', () => {
       'fecha,tipo,monto,sobre_origen,sobre_destino,nota,lote\r\n' +
         "2026-12-08T13:42:00-03:00,gasto,4500,Vida diaria,,'=1+1,\r\n",
     )
-    expect(await screen.findByText('Plata descargado')).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Descargar Todo en un archivo' }))
+    // El JSON lleva las tablas de lo elegido: solo Plata, y después todo.
+    await userEvent.click(screen.getByRole('radio', { name: 'JSON' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar lock-in.json' }))
     await waitFor(() => expect(descargas).toHaveLength(2))
-    const json = descargas[1]
-    expect(json?.nombre).toMatch(/^lock-in-respaldo-.*\.json$/)
+    expect(Object.keys(JSON.parse(descargas[1]?.contenido ?? '{}').tables).sort()).toEqual(['envelopes', 'movements', 'period_closures'])
+    for (const area of ['Horario', 'Tareas', 'Gimnasio', 'Ajustes']) {
+      await userEvent.click(screen.getByRole('checkbox', { name: area }))
+    }
+    await userEvent.click(await screen.findByRole('button', { name: 'Descargar lock-in.json' }))
+    await waitFor(() => expect(descargas).toHaveLength(3))
+    const json = descargas[2]
+    expect(json?.nombre).toMatch(/^lock-in-\d{4}-\d{2}-\d{2}\.json$/)
     const respaldo = JSON.parse(json?.contenido ?? '{}')
     expect(respaldo.app).toBe('lock-in')
     expect(respaldo.format_version).toBe(1)
@@ -1017,8 +1109,11 @@ describe('cáscara', () => {
     render(<App />)
 
     await userEvent.click(await screen.findByRole('link', { name: /^Importar/ }))
-    expect(await screen.findByRole('heading', { name: 'Importar', level: 2 })).toBeInTheDocument()
-    const campo = await screen.findByLabelText(/Elegir archivo CSV/)
+    expect(await screen.findByRole('heading', { name: 'Importar', level: 1 })).toBeInTheDocument()
+    const campo = screen.getByLabelText('Archivo CSV')
+    // Hasta elegir el área no se puede subir nada.
+    expect(campo).toBeDisabled()
+    await userEvent.click(screen.getByRole('radio', { name: 'Plata' }))
     await waitFor(() => expect(campo).toBeEnabled())
 
     // Un archivo con un sobre que no existe: no deja importar y dice qué crear.
@@ -1032,8 +1127,8 @@ describe('cáscara', () => {
     const bueno = '\uFEFFfecha;tipo;monto;sobre_origen;sobre_destino;nota\n08-12-2026;gasto;4500;vida diaria;;Almuerzo\n09-12-2026;gasto;1200;Vida diaria;;\n'
     await userEvent.upload(campo, new File([bueno], 'diciembre.csv', { type: 'text/csv' }))
     expect(await screen.findByText('2 filas listas.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 filas' }))
-    expect(await screen.findByText('2 filas importadas')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 filas a Plata' }))
+    expect(await screen.findByText('Importaste 2 filas a Plata')).toBeInTheDocument()
 
     const importacion = inserts.find((i) => i.tabla === 'imports')?.fila as { id: string; area: string; row_count: number }
     expect(importacion).toMatchObject({ area: 'movements', file_name: 'diciembre.csv', row_count: 2 })
@@ -1041,7 +1136,13 @@ describe('cáscara', () => {
     expect(movimientos).toHaveLength(2)
     expect(movimientos[0]).toMatchObject({ import_id: importacion.id, amount_minor: 4500, envelope_from: 'sobre-1', note: 'Almuerzo' })
 
-    // Deshacer pide una segunda confirmación.
+    // Recién importado se deshace con un toque.
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    await waitFor(() => expect(escrituras).toEqual(['delete imports']))
+    expect(await screen.findByText('Importación deshecha')).toBeInTheDocument()
+    escrituras = []
+
+    // Una más vieja, desde la lista, pide una segunda confirmación.
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(escrituras).not.toContain('delete imports')
     await userEvent.click(screen.getByRole('button', { name: 'Sí, deshacer' }))
@@ -1050,16 +1151,15 @@ describe('cáscara', () => {
 
   it('Borrar mi cuenta ofrece exportar, pide escribir BORRAR y recién ahí llama a la base', async () => {
     sesion = sesionSimulada
-    window.history.pushState({}, '', '/settings')
+    // La ruta vieja lleva a Cuenta, donde vive ahora.
+    window.history.pushState({}, '', '/settings/delete-account')
     render(<App />)
     const usuario = userEvent.setup()
 
-    await usuarioHaceClicEn('Borrar mi cuenta…')
-    expect(await screen.findByRole('heading', { name: 'Borrar mi cuenta', level: 2 })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Exportar primero' })).toHaveAttribute('href', '/settings/export')
-    await usuario.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(await screen.findByRole('link', { name: 'exportar tus datos' })).toHaveAttribute('href', '/settings/export')
+    await usuario.click(screen.getByRole('button', { name: 'Borrar mi cuenta…' }))
 
-    const borrar = screen.getByRole('button', { name: 'Borrar mi cuenta para siempre' })
+    const borrar = screen.getByRole('button', { name: 'Borrar para siempre' })
     const campo = screen.getByLabelText('Escribe BORRAR para confirmar')
     await usuario.type(campo, 'borra')
     expect(borrar).toBeDisabled()
@@ -1104,9 +1204,9 @@ describe('cáscara', () => {
       expect(inserts).toContainEqual({ tabla: 'mcp_grants', fila: { user_id: 'usuario-1', client_id: 'c1', level: 'read' } }),
     )
 
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar acceso' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Desconectar Claude' }))
     expect(llamadasRpc).toEqual([])
-    await userEvent.click(screen.getByRole('button', { name: 'Sí, quitarle el acceso a Claude' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, desconectar Claude' }))
     await waitFor(() => expect(llamadasRpc).toEqual(['revokeGrant c1']))
     await waitFor(() => expect(escrituras).toContain('delete mcp_grants'))
   })
@@ -1133,7 +1233,7 @@ async function tituloDelArea() {
   return titulo?.textContent
 }
 
-async function usuarioHaceClicEn(nombre: string) {
+async function usuarioHaceClicEn(nombre: string | RegExp) {
   const usuario = userEvent.setup()
   await usuario.click(await screen.findByRole('link', { name: nombre }))
 }

@@ -11,7 +11,8 @@
  *   ('2026-12-08T13:42:05-03:00'), en la zona del perfil.
  * - Sí y no como «si» y «no».
  *
- * Las medidas corporales y los ajustes no tienen CSV: van solo en el JSON.
+ * Los ajustes salen en un CSV para leerlos, pero no se importan. Las medidas
+ * corporales no tienen CSV: van solo en el JSON.
  */
 import { localIso } from '../time/day.ts'
 
@@ -388,4 +389,30 @@ export function workoutsCsv(
     }
   }
   return { header: WORKOUTS_HEADER, rows }
+}
+
+/** Los ajustes, uno por fila. Los `gym_*` van con su nombre de la base, sin traducir. */
+const SETTINGS_HEADER = ['ajuste', 'valor'] as const
+
+const SETTING_NAMES: Record<string, string> = {
+  display_name: 'nombre',
+  currency: 'moneda',
+  timezone: 'zona_horaria',
+  weight_unit: 'unidad_peso',
+  week_starts_on: 'semana_parte_el',
+  theme: 'tema',
+}
+
+/** `profile` es la fila de `profiles`: sale lo que la persona eligió, no los ids ni las fechas internas. */
+export function settingsCsv(profile: Readonly<Record<string, unknown>> | undefined): CsvTable {
+  const value = (key: string, v: unknown): string => {
+    if (v === null || v === undefined) return ''
+    if (typeof v === 'boolean') return yesNo(v)
+    if (key === 'week_starts_on') return WEEKDAY[Number(v)] ?? String(v)
+    return String(v)
+  }
+  const rows = Object.entries(profile ?? {})
+    .filter(([k]) => k in SETTING_NAMES || (k.startsWith('gym_') && !k.endsWith('_at')))
+    .map(([k, v]) => [SETTING_NAMES[k] ?? k, value(k, v)])
+  return { header: SETTINGS_HEADER, rows }
 }

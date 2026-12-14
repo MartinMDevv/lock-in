@@ -20,8 +20,13 @@ código y se corrige este.
 | Sí / no | `si` y `no` |
 | Celdas que empiezan con `=`, `+`, `-` o `@` | Salen con un apóstrofo adelante (`'-20% en la feria`) para que una planilla no las ejecute como fórmula. La importación lo quita |
 
-Las medidas corporales, los cierres de mes y los ajustes no tienen CSV: van
-solo en el JSON.
+Las medidas corporales y los cierres de mes no tienen CSV: van solo en el
+JSON. Los ajustes salen en `ajustes.csv` (`ajuste,valor`) para leerlos, pero no
+se importan.
+
+Exportar deja elegir las áreas. Con más de un archivo baja un `.zip`; con uno
+solo, el `.csv` suelto, listo para volver a importarlo sin descomprimir.
+Importar ofrece la **plantilla** de cada área: solo el encabezado.
 
 ### Por qué coma y no punto y coma
 
