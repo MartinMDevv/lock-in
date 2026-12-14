@@ -18,6 +18,7 @@ src/
 │   ├── time/        días 'AAAA-MM-DD' en la zona del perfil
 │   ├── sync/        la cola sin señal: qué falla se reintenta, orden, esperas, DLQ
 │   ├── csv/         el formato CSV (FORMATO_CSV.md): escribir para exportar; leer y validar al importar
+│   ├── welcome/     primeros pasos de una cuenta nueva: avance y fecha de la primera tarea
 │   └── calendar/    Google Calendar (D38): Horario y tareas a eventos, cambios de la serie, conflictos
 │
 ├── lib/           ← Infraestructura

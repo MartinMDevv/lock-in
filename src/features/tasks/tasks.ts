@@ -39,6 +39,30 @@ export function useTasks() {
   })
 }
 
+/**
+ * Si la cuenta tiene alguna tarea, contando las completadas: lo usan los
+ * primeros pasos. Solo pregunta a la base cuando no queda ninguna pendiente.
+ */
+export function useHasTasks(): { has: boolean; isLoading: boolean } {
+  const userId = useUserId()
+  const pendientes = useTasks()
+  const alguna = useQuery({
+    queryKey: ['tasks-any', userId],
+    enabled: userId !== '' && pendientes.data?.length === 0,
+    // Cambia al completar la última pendiente: nunca sirve lo guardado.
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('tasks').select('id').limit(1)
+      if (error) throw error
+      return data.length > 0
+    },
+  })
+  return {
+    has: (pendientes.data?.length ?? 0) > 0 || alguna.data === true,
+    isLoading: pendientes.isLoading || alguna.isLoading,
+  }
+}
+
 export function useTaskCategories() {
   const userId = useUserId()
   return useQuery({

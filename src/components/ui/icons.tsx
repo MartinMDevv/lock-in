@@ -211,6 +211,14 @@ export const IconoIzquierda = (p: Props) => (
 )
 
 /** Algo que conviene mirar antes de seguir. */
+/** Un signo de pregunta en un círculo: Ayuda. */
+export const IconoAyuda = (p: Props) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.8-1.1 1.6M12 16.6v.1" />
+  </Base>
+)
+
 export const IconoAviso = (p: Props) => (
   <Base {...p}>
     <path d="M12 4l9 16H3zM12 10v4M12 17v.01" />

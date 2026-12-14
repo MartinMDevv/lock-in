@@ -1,6 +1,7 @@
 import {
   IconoApariencia,
   IconoArchivar,
+  IconoAyuda,
   IconoControles,
   IconoDescargar,
   IconoEnchufe,
@@ -37,6 +38,13 @@ export const SECTIONS = [
     label: 'Atajos de teclado',
     desc: 'Para moverte por Lock In sin el mouse.',
     Icono: IconoTeclado,
+  },
+  {
+    id: 'help',
+    group: 'General',
+    label: 'Ayuda',
+    desc: 'Vuelve a ver la bienvenida y los primeros pasos.',
+    Icono: IconoAyuda,
   },
   {
     id: 'gym',

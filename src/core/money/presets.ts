@@ -239,3 +239,30 @@ export function exampleIncomes(fixedTotalMinor: number, fallbackMinor: number, d
   }
   return escala
 }
+
+/** Cuánto vale «1» de las sugerencias en cada moneda, para que el monto suene razonable en todas. */
+const SUGGESTED_UNIT: Record<string, number> = { CLP: 1_000, ARS: 1_000, COP: 4_000, MXN: 20, PEN: 4, USD: 1, EUR: 1 }
+
+const SUGGESTED = [
+  { name: 'Comida', units: 120 },
+  { name: 'Transporte', units: 40 },
+  { name: 'Ocio', units: 50 },
+  { name: 'Suscripciones', units: 15 },
+] as const
+
+/**
+ * Los sobres que se ofrecen en los primeros pasos, para quien quiere partir
+ * sin la guía de Plata. Cada uno recibe un monto fijo y lleva un tope mensual
+ * igual: «lo que quieres gastar en esto durante el mes».
+ */
+export function suggestedEnvelopes(currency: string, decimals: number): EnvelopeDraft[] {
+  const unit = (SUGGESTED_UNIT[currency] ?? 1) * 10 ** decimals
+  return SUGGESTED.map((s, i) => ({
+    name: s.name,
+    fill_rule: 'fixed',
+    fill_value: s.units * unit,
+    cap_amount: s.units * unit,
+    cap_period: 'month',
+    sort_order: i,
+  }))
+}

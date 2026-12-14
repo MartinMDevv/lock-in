@@ -178,6 +178,10 @@ Cada paso deja algo usable y se puede probar solo.
 | **C6** | Tareas con fecha (interruptor) y «Convertir en tarea» | C4 |
 | **C7** | Política de privacidad con la sección de Calendar, video y envío a verificación de Google | C5, y junto con la F11 |
 
+Al terminar C2, sumar el paso a la bienvenida (diseño del 14-dic): `STEP_IDS` en
+`core/welcome/steps.ts`, su hoja en `features/welcome/`, la marca «Pronto» de
+`WelcomeArt.tsx` y el botón «Conectar Google Calendar» en «Tu día» vacío.
+
 C3 y C4 no dependen entre sí: se puede empezar por la que más se use.
 
 ---

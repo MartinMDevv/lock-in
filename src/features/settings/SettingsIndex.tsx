@@ -40,6 +40,7 @@ function useSummaries(archivados: number): Partial<Record<SectionId, string>> {
         : conexiones.length === 0
           ? 'Ninguna conectada'
           : `${conexiones.length} ${conexiones.length === 1 ? 'conectada' : 'conectadas'} · ${conexiones.map((c) => c.name || 'IA sin nombre').join(', ')}`,
+    help: 'La bienvenida y los primeros pasos',
     import: 'Desde un archivo CSV',
     export: diaUltimo ? `Último: ${diaUltimo === today ? 'hoy' : diaMes(diaUltimo)}` : 'CSV o JSON',
   }

@@ -29,6 +29,7 @@ import { ArchivedPage } from '@/features/settings/ArchivedPage'
 import { ExportPage } from '@/features/settings/ExportPage'
 import { ImportPage } from '@/features/settings/ImportPage'
 import { ConnectionsPage } from '@/features/settings/ConnectionsPage'
+import { HelpPage } from '@/features/settings/HelpPage'
 import { ShortcutsPage } from '@/features/settings/ShortcutsPage'
 import { ConsentPage } from '@/features/oauth/ConsentPage'
 
@@ -81,6 +82,7 @@ function Rutas() {
             <Route path="appearance" element={<AppearancePage />} />
             <Route path="gym" element={<GymSettingsPage />} />
             <Route path="shortcuts" element={<ShortcutsPage />} />
+            <Route path="help" element={<HelpPage />} />
             <Route path="archived" element={<ArchivedPage />} />
             <Route path="connections" element={<ConnectionsPage />} />
             <Route path="import" element={<ImportPage />} />

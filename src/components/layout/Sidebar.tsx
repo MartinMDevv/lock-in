@@ -189,6 +189,8 @@ export function Sidebar({
         type="button"
         onClick={onRegister}
         aria-keyshortcuts="N"
+        // Ahí apunta el consejo de la primera vez (FabTip).
+        data-register
         className="group relative flex h-11 items-center rounded-lg bg-accent text-body-sm font-semibold text-accent-ink transition-[scale] duration-120 ease-out active:scale-(--press-scale)"
       >
         <span className="grid size-11 shrink-0 place-items-center">

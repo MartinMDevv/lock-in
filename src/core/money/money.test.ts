@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parseAmount, parsePercent, pressBackspace, pressDigits } from './amount.ts'
 import { balances, expenseStatus, lastExpenseEnvelope, netOf, receivedIn, spendable, spentIn } from './balance.ts'
 import type { MovementLike } from './balance.ts'
-import { buildGuide, essentialGap, exampleIncomes, GUIDE_MODELS, pickModel, setEssential, setIncome, simulateMonth } from './presets.ts'
+import { buildGuide, essentialGap, exampleIncomes, GUIDE_MODELS, pickModel, setEssential, setIncome, simulateMonth, suggestedEnvelopes } from './presets.ts'
 import type { GuideModel, GuidePlan } from './presets.ts'
 
 const mov = (m: Partial<MovementLike> & Pick<MovementLike, 'kind' | 'amount_minor'>): MovementLike => ({
@@ -215,5 +215,14 @@ describe('aviso antes de un gasto', () => {
     expect(expenseStatus(5_000, 2_000, null, 0)).toMatchObject({ tone: 'danger', afterMinor: -3_000 })
     // Quedar en rojo pesa más que el tope.
     expect(expenseStatus(9_000, 1_000, 5_000, 4_000)).toMatchObject({ tone: 'danger', overCapMinor: 8_000 })
+  })
+})
+
+describe('suggestedEnvelopes', () => {
+  it('el monto va en la unidad mínima de cada moneda, entero y con tope mensual igual', () => {
+    expect(suggestedEnvelopes('CLP', 0).map((e) => e.fill_value)).toEqual([120_000, 40_000, 50_000, 15_000])
+    expect(suggestedEnvelopes('USD', 2)[0]).toMatchObject({ name: 'Comida', fill_value: 12_000, cap_amount: 12_000, cap_period: 'month' })
+    // Una moneda que no está en la lista no puede quedar en cero: un fijo de 0 nunca recibe nada.
+    expect(suggestedEnvelopes('XXX', 0).every((e) => e.fill_value > 0)).toBe(true)
   })
 })

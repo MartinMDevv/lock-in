@@ -30,6 +30,8 @@ import type { Task } from '@/features/tasks/tasks'
 import { useTaskCategories, useTasks } from '@/features/tasks/tasks'
 import { useRoutineDays, useRoutines, useStartWorkout, useWorkouts } from '@/features/gym/gym'
 import { useEnvelopes, useMovements } from '@/features/money/money'
+import { FirstSteps } from '@/features/welcome/FirstSteps'
+import { useMediaQuery } from '@/lib/media'
 
 /**
  * "Hoy" es la razón de existir del proyecto: apps de presupuesto hay muchas,
@@ -41,6 +43,10 @@ export function TodayPage() {
   const perfil = useProfile()
   const nombre = perfil.data?.display_name?.split(/\s+/)[0]
   const hora = minutesOfDay(now, timezone) / 60
+  // Con `=== null`: un perfil guardado antes de la migración 13 no trae las columnas.
+  const conPasos = perfil.data?.onboarding_dismissed_at === null
+  // La tarjeta completa va a la derecha en pantallas anchas; la franja de «Ahora no», arriba.
+  const alLado = conPasos && perfil.data?.onboarding_hidden_at === null
   const saludo = hora < 12 ? 'Buen día' : hora < 20 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
@@ -53,17 +59,24 @@ export function TodayPage() {
         <p className="text-title font-semibold first-letter:uppercase">{fechaLarga(now, timezone)}</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
-        <Seccion titulo="Tu día">
-          <TuDia />
-        </Seccion>
-        <div className="space-y-6">
-          <Seccion titulo="Qué vence">
-            <QueVence />
+      <div className={alLado ? 'grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px] xl:items-start' : 'space-y-6'}>
+        {conPasos && (
+          <div className={alLado ? 'xl:order-2' : ''}>
+            <FirstSteps />
+          </div>
+        )}
+        <div className={`grid gap-6 lg:grid-cols-[1.35fr_1fr] ${alLado ? 'xl:grid-cols-1' : ''}`}>
+          <Seccion titulo="Tu día">
+            <TuDia />
           </Seccion>
-          <div className="grid grid-cols-2 gap-3">
-            <Gimnasio />
-            <Plata />
+          <div className="space-y-6">
+            <Seccion titulo="Qué vence">
+              <QueVence />
+            </Seccion>
+            <div className="grid grid-cols-2 gap-3">
+              <Gimnasio />
+              <Plata />
+            </div>
           </div>
         </div>
       </div>
@@ -112,8 +125,8 @@ function TuDia() {
   if (del.length === 0) {
     return (
       <EmptyState
-        title="Nada en el horario hoy"
-        detail="Los bloques que se repiten cada semana aparecen acá, con el que toca ahora destacado."
+        title="Nada en tu horario hoy"
+        detail="Aquí aparecen tus clases y bloques, con el que toca ahora destacado. Agrégalos en Horario."
         action={{ label: 'Ir a Horario', onClick: () => void navigate('/schedule') }}
       />
     )
@@ -179,12 +192,21 @@ function QueVence() {
   const { today } = useToday()
   const tareas = useTasks()
   const categorias = useTaskCategories()
+  const escritorio = useMediaQuery('(min-width: 1024px)')
   const [abierta, setAbierta] = useState<Task | null>(null)
 
   if (tareas.isPending) return <Cargando />
   if (tareas.data === undefined) return <ErrorDeCarga que="tus tareas" onRetry={() => void tareas.refetch()} />
 
   const vencen = groupForToday(tareas.data, today).flatMap((g) => g.tasks)
+  if (tareas.data.length === 0) {
+    return (
+      <EmptyState
+        title="Nada pendiente"
+        detail={`${escritorio ? 'Presiona N' : 'Toca +'} para anotar una tarea. Las de hoy y las atrasadas aparecen aquí.`}
+      />
+    )
+  }
   if (vencen.length === 0) {
     return (
       <EmptyState
@@ -235,6 +257,7 @@ function Gimnasio() {
   const sesiones = useWorkouts()
   const dias = useRoutineDays()
   const empezar = useStartWorkout()
+  const perfil = useProfile().data
 
   if (rutinas.isPending || sesiones.isPending) return <Cargando />
   if (rutinas.data === undefined || sesiones.data === undefined) {
@@ -245,7 +268,10 @@ function Gimnasio() {
   if (activas.length === 0) {
     return (
       <Tarjeta titulo="Gimnasio">
-        <p className="text-body-sm font-medium">Sin rutina</p>
+        <p className="text-body-sm font-medium">Sin rutina todavía</p>
+        <p className="text-caption text-ink-faint">
+          {perfil?.gym_welcome_seen_at === null ? 'Te explica cómo en 3 pantallas' : 'Elige una plantilla y ajústala'}
+        </p>
         <Button variant="secondary" onClick={() => void navigate('/gym')}>
           Elegir una
         </Button>
@@ -306,7 +332,8 @@ function Plata() {
   if (activos.length === 0) {
     return (
       <Tarjeta titulo="Plata">
-        <p className="text-body-sm font-medium">Sin sobres</p>
+        <p className="text-body-sm font-medium">Sin sobres todavía</p>
+        <p className="text-caption text-ink-faint">Para saber cuánto te queda en el mes</p>
         <Button variant="secondary" onClick={() => void navigate('/money')}>
           Armarlos
         </Button>

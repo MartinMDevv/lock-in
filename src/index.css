@@ -239,3 +239,16 @@
 @keyframes settings-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @keyframes settings-back { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes settings-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Bienvenida (paquete de diseño del 14-dic) ──
+   Las ilustraciones del recorrido suben de a una y el + late. El cierre va
+   quieto a propósito. Tampoco se apagan con «reducir movimiento» (D35). */
+@layer components {
+  .welcome-rise { animation: welcome-rise 420ms var(--ease-out) both; }
+  .welcome-pulse { animation: welcome-pulse 1.8s ease-out 900ms infinite; }
+}
+@keyframes welcome-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-pulse {
+  0% { transform: scale(1); opacity: 0.45; }
+  60%, 100% { transform: scale(1.42); opacity: 0; }
+}

@@ -222,6 +222,10 @@ probarla en el teléfono** y medir los 5 segundos con cronómetro.
   - Conexiones sigue con los tres niveles de D39, que son los que hace cumplir la base, y no con un interruptor por área. Desconectar pide un segundo toque porque no se puede deshacer.
   - Importar no omite filas con error: no guarda nada hasta que el archivo esté bien. Deshacer no vence a las 24 horas.
   - Ctrl K sigue abriendo Registrar (D28), y las animaciones no se apagan (D35).
+- [x] **Bienvenida de una cuenta nueva** (14-dic-2026, paquete `bienvenida_handoff`). Saludo, recorrido de cuatro pantallas y cierre sobre Hoy; después, la tarjeta «Primeros pasos» y un solo consejo sobre el +. Todo se puede saltar y se vuelve a abrir en **Ajustes › Ayuda**. Vive en `features/welcome/`. Migración 13. **Falta probarla con una cuenta nueva de verdad.** Distinto del diseño, a propósito:
+  - Google Calendar no está entre los pasos (son 5 y no 6) y en el recorrido dice «Pronto»: la conexión todavía no existe. Lo que hay que sumar está en [`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md).
+  - El recorrido muestra las opciones reales de Registrar (Gasto, Tarea, Serie, Ingreso) y no Bloque ni Peso.
+  - «Conectar una IA» lleva a Ajustes › Conexiones, porque se conecta desde la IA y no desde Lock In.
 - [ ] Los saldos suman todos los movimientos en el navegador, pidiéndolos de a 1.000. Con años de uso conviene una vista que sume en la base (una migración).
 
 ## F4 · PWA y uso de prueba

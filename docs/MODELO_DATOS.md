@@ -217,6 +217,8 @@ Extiende `auth.users` con las preferencias que hacen genérica a la aplicación.
 | `onboarded_at` | timestamptz | Cuándo la cuenta abrió la app por primera vez. Si es null, la app toma la zona horaria del dispositivo y lo marca (los presets se ofrecen dentro de cada área, cuando está vacía) |
 | `gym_*` (11 columnas) | migración 10 | Ajustes › Gimnasio, cada uno con su check: descanso por defecto (`gym_rest_seconds`, 15–600), si arranca solo, aviso (`vibrate`/`sound`/`both`/`none`), aviso 10 s antes, pantalla encendida, precargar con (`last`/`target`), mostrar calentamiento y RPE, salto del peso (`gym_weight_step` en **centésimas de la unidad**: 100, 125, 250 o 500), peso de la barra (`gym_bar_grams`) y si ofrece guardar la sesión libre como rutina |
 | `gym_welcome_seen_at`, `gym_checklist_hidden_at` | timestamptz | La primera vez en Gimnasio: bienvenida vista y pendientes escondidos con «Ahora no». Lo que se completó (rutina, primera sesión, peso) se calcula de los datos |
+| `onboarding_seen_at`, `onboarding_hidden_at`, `onboarding_dismissed_at` | timestamptz | migración 13. La bienvenida: vista (null = mostrarla), primeros pasos escondidos con «Ahora no» y quitados con «No mostrar más». Qué pasos están hechos se calcula de los datos. No es lo mismo que `onboarded_at`, que lo marca la app sola |
+| `tips_seen` | text[] (`{}`) | migración 13. Consejos ya mostrados. Lista cerrada por un check: hoy solo `fab` |
 
 ---
 
@@ -501,6 +503,7 @@ de todos (D32): se revisan dos veces antes del push. Las reglas para no perder d
 | ✅ | `gimnasio_v2` | `routine_exercises.warmup_sets`, `exercises.equipment` y los ajustes `gym_*` de `profiles`. Solo columnas con default: ninguna tabla nueva, RLS y grants no cambian. Probada el 26-nov en un Postgres temporal (las 10 en orden) y aplicada el mismo día; `db:types` confirmó los tipos
 | ✅ | `borrar_mi_cuenta` | La función `delete_my_account()` (security definer, solo `authenticated`): borra de `auth.users` a quien la llama y la cascada se lleva el resto (regla 5). Ninguna tabla cambia. Probada el 08-dic en un Postgres temporal (las 11 en orden, dos cuentas: la otra queda intacta) y aplicada el mismo día
 | ✅ | `mcp_niveles` | Tabla `mcp_grants` (nivel `read`/`write`/`full` por IA, tope 50, RLS de siempre) y `mcp_allows(acción)`. Cada tabla gana tres políticas **restrictivas** (insert, update, delete) que solo pesan con un token que trae `client_id`; la app no cambia. Una IA no toca `mcp_grants` ni borra la cuenta (`delete_my_account` la rechaza). Probada el 08-dic en un Postgres temporal y en `rls-check.sql` (137 pruebas); aplicada el mismo día |
+| ⬜ | `bienvenida` | `onboarding_*` y `tips_seen` en `profiles`. Solo columnas; las cuentas que ya existían quedan con la bienvenida vista. Probada el 14-dic en un Postgres temporal (todas en orden, con RLS). **Al aplicarse:** `npm run db:types` y borrar el puente `src/types/schema.ts` |
 
 Después de cada una: `npm run db:types`. Al final, la prueba de RLS con dos
 cuentas (F7).

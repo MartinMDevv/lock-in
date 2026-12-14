@@ -918,6 +918,142 @@ describe('cáscara', () => {
     }
   })
 
+  describe('bienvenida', () => {
+    const NUEVA = {
+      onboarding_seen_at: null,
+      onboarding_hidden_at: null,
+      onboarding_dismissed_at: null,
+      tips_seen: [],
+    }
+
+    beforeEach(() => {
+      sesion = sesionSimulada
+      perfilBase = NUEVA
+    })
+
+    it('una cuenta nueva ve el saludo, el recorrido y el cierre, y llega a Hoy con el consejo del +', async () => {
+      render(<App />)
+      const usuario = userEvent.setup()
+
+      expect(await screen.findByRole('heading', { name: 'Te damos la bienvenida a Lock In' })).toBeInTheDocument()
+      await usuario.click(screen.getByRole('button', { name: 'Ver cómo funciona' }))
+      for (const titulo of ['Todo lo de hoy, en una pantalla', 'Cuatro áreas, siempre a mano', 'Anota en segundos', 'Trae lo que ya tienes']) {
+        expect(screen.getByRole('heading', { name: titulo })).toBeInTheDocument()
+        await usuario.click(screen.getByRole('button', { name: 'Siguiente' }))
+      }
+      expect(screen.getByRole('heading', { name: 'Ya sabes lo básico' })).toBeInTheDocument()
+      expect(cambios).not.toHaveProperty('onboarding_seen_at')
+      await usuario.click(screen.getByRole('button', { name: 'Ir a Hoy' }))
+
+      await waitFor(() => expect(cambios).toHaveProperty('onboarding_seen_at', expect.any(String)))
+      expect(screen.queryByRole('heading', { name: 'Ya sabes lo básico' })).not.toBeInTheDocument()
+
+      const consejo = await screen.findByRole('note', { name: 'Un consejo' })
+      await usuario.click(within(consejo).getByRole('button', { name: 'Entendido' }))
+      await waitFor(() => expect(cambios).toEqual({ tips_seen: ['fab'] }))
+      expect(screen.queryByRole('note', { name: 'Un consejo' })).not.toBeInTheDocument()
+    })
+
+    it('se puede saltar desde cualquier pantalla, también con Esc', async () => {
+      render(<App />)
+      const usuario = userEvent.setup()
+      await usuario.click(await screen.findByRole('button', { name: 'Ver cómo funciona' }))
+      const ventana = screen.getByRole('dialog', { name: 'Todo lo de hoy, en una pantalla' })
+      // Esc en un <dialog> llega como «cancel».
+      fireEvent(ventana, new Event('cancel', { cancelable: true }))
+      await waitFor(() => expect(cambios).toHaveProperty('onboarding_seen_at', expect.any(String)))
+      expect(ventana).not.toBeInTheDocument()
+    })
+
+    it('una cuenta que ya la vio, o un perfil guardado sin las columnas, no la ve', async () => {
+      perfilBase = {}
+      render(<App />)
+      expect(await screen.findByText('Qué vence')).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByText(/, Persona$/)).toBeInTheDocument())
+      expect(screen.queryByText('Te damos la bienvenida a Lock In')).not.toBeInTheDocument()
+      expect(screen.queryByText(/Primeros pasos/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    })
+
+    it('los primeros pasos salen de los datos, «Ahora no» deja la franja y «No mostrar más» los quita', async () => {
+      const t = '2026-12-01T12:00:00Z'
+      perfilBase = { ...NUEVA, onboarding_seen_at: t, tips_seen: ['fab'] }
+      filas = { routines: [{ id: 'r1', name: 'Torso', sort_order: 0, archived_at: null, created_at: t }] }
+      render(<App />)
+      const usuario = userEvent.setup()
+
+      // Hay una rutina y una IA conectada; no hay tareas, sobres ni importaciones.
+      expect(await screen.findByText('Primeros pasos · 2 de 5')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^Armar una rutina\s*Hecho/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /^Crear tus sobres\s*Opcional/ })).toBeInTheDocument()
+
+      await usuario.click(screen.getByRole('button', { name: 'Ahora no' }))
+      await usuario.click(await screen.findByRole('button', { name: /Siguiente: traer datos de otra app/ }))
+      await usuario.click(await screen.findByRole('button', { name: 'No mostrar más' }))
+      await waitFor(() => expect(screen.queryByText(/Primeros pasos/)).not.toBeInTheDocument())
+      expect(cambios).toEqual({ onboarding_dismissed_at: expect.any(String) })
+
+      await usuario.click(screen.getByRole('button', { name: 'Deshacer' }))
+      expect(await screen.findByText('Arma Lock In a tu manera')).toBeInTheDocument()
+    })
+
+    it('la primera tarea y los sobres se crean desde su hoja', async () => {
+      perfilBase = { ...NUEVA, onboarding_seen_at: '2026-12-01T12:00:00Z', tips_seen: ['fab'] }
+      render(<App />)
+      const usuario = userEvent.setup()
+
+      await usuario.click(await screen.findByRole('button', { name: /^Anotar tu primera tarea/ }))
+      expect(screen.getByRole('button', { name: 'Agregar tarea' })).toBeDisabled()
+      await usuario.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan')
+      await usuario.click(screen.getByRole('button', { name: 'Sin fecha' }))
+      await usuario.click(screen.getByRole('button', { name: 'Agregar tarea' }))
+      await waitFor(() => expect(inserts.map((i) => i.tabla)).toEqual(['tasks']))
+      expect(JSON.stringify(inserts[0]?.fila)).toContain('"due_on":null')
+
+      await usuario.click(screen.getByRole('button', { name: /^Crear tus sobres/ }))
+      await usuario.click(await screen.findByRole('checkbox', { name: /^Ocio/ }))
+      await usuario.click(screen.getByRole('button', { name: 'Crear 2 sobres' }))
+      await waitFor(() => expect(inserts).toHaveLength(2))
+      expect(inserts[1]).toMatchObject({
+        tabla: 'envelopes',
+        fila: [
+          { name: 'Comida', fill_rule: 'fixed', sort_order: 0, user_id: 'usuario-1' },
+          { name: 'Transporte', fill_rule: 'fixed', sort_order: 1, user_id: 'usuario-1' },
+        ],
+      })
+    })
+
+    it('con todo hecho se despide, y «Cerrar» la quita', async () => {
+      const t = '2026-12-01T12:00:00Z'
+      perfilBase = { ...NUEVA, onboarding_seen_at: t, tips_seen: ['fab'] }
+      filas = {
+        imports: [{ id: 'i1', area: 'tasks', file_name: 'a.csv', row_count: 1, created_at: t }],
+        // Lo archivado también cuenta.
+        routines: [{ id: 'r1', name: 'Torso', sort_order: 0, archived_at: t, created_at: t }],
+        envelopes: [{ id: 's1', name: 'Viejo', sort_order: 0, archived_at: t, created_at: t }],
+        tasks: [{ id: 't1', title: 'Pagar', due_on: null, category_id: null, priority: 0, completed_at: null, created_at: t }],
+      }
+      render(<App />)
+      expect(await screen.findByText('Lock In ya es tuyo')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+      await waitFor(() => expect(screen.queryByText('Lock In ya es tuyo')).not.toBeInTheDocument())
+    })
+
+    it('Ajustes › Ayuda la vuelve a abrir y recupera los primeros pasos', async () => {
+      const t = '2026-12-01T12:00:00Z'
+      perfilBase = { onboarding_seen_at: t, onboarding_hidden_at: t, onboarding_dismissed_at: t, tips_seen: ['fab'] }
+      window.history.pushState({}, '', '/settings/help')
+      render(<App />)
+      const usuario = userEvent.setup()
+
+      await usuario.click(await screen.findByRole('button', { name: 'Ver la bienvenida' }))
+      await usuario.click(await screen.findByRole('button', { name: 'Explorar por mi cuenta' }))
+      expect(screen.queryByText('Te damos la bienvenida a Lock In')).not.toBeInTheDocument()
+      expect(await screen.findByText('Arma Lock In a tu manera')).toBeInTheDocument()
+      expect(cambios).toEqual({ onboarding_hidden_at: null, onboarding_dismissed_at: null })
+    })
+  })
+
   it('Hoy: lo que vence hoy se completa con un toque y ofrece Deshacer', async () => {
     const hoy = dayOf(new Date(), 'America/Santiago')
     const t = '2026-10-01T00:00:00Z'

@@ -17,6 +17,9 @@ import { iniciales } from '@/lib/initials'
 import { SyncStatus } from './SyncStatus'
 import { useAuth } from '@/features/auth/auth-context'
 import { useFirstRunTimezone, useProfile, useProfileTheme } from '@/features/settings/profile'
+import { FabTip } from '@/features/welcome/FabTip'
+import { Welcome } from '@/features/welcome/Welcome'
+import { useWelcome } from '@/features/welcome/welcome'
 
 /** Las pantallas de las áreas, en el orden de AREAS: las vecinas quedan armadas a los costados para deslizar. */
 const PAGINAS = [TodayPage, SchedulePage, TasksPage, GymPage, MoneyPage] as const
@@ -59,6 +62,7 @@ export function AppShell() {
   useFirstRunTimezone()
   const [registrando, setRegistrando] = useState(false)
 
+  const bienvenida = useWelcome()
   const nombre = perfil.data?.display_name
   const avatar = iniciales(nombre, session?.user.email)
   const activa = AREAS.findIndex((a) => a.to === pathname)
@@ -271,7 +275,18 @@ export function AppShell() {
         </div>
       </nav>
 
-      <RegisterSheet open={registrando} onClose={() => setRegistrando(false)} />
+      {/* La primera vez (o al pedirla): la bienvenida sobre Hoy, y al llegar un consejo sobre el +. */}
+      {bienvenida.show && <Welcome startAt={bienvenida.show} onDone={bienvenida.finish} />}
+      {bienvenida.showTip && !registrando && <FabTip desktop={escritorio} onDone={bienvenida.markTip} />}
+
+      <RegisterSheet
+        open={registrando}
+        onClose={() => {
+          setRegistrando(false)
+          // Quien ya abrió Registrar no necesita el consejo.
+          bienvenida.markTip()
+        }}
+      />
       {/* Sin señal, lo pendiente de sincronizar y lo que no se pudo guardar (F5). */}
       <SyncStatus />
     </div>

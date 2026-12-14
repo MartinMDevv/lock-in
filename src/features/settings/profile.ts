@@ -7,7 +7,7 @@ import { useNow } from '@/lib/clock'
 import { dayOf } from '@/core/time/day'
 import { deviceZone } from '@/core/time/zones'
 import type { IsoDate } from '@/core/time/day'
-import type { Database } from '@/types/database'
+import type { Database } from '@/types/schema'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
 export type ProfileChanges = Pick<
@@ -23,6 +23,10 @@ export type ProfileChanges = Pick<
   | GymPrefKey
   | 'gym_welcome_seen_at'
   | 'gym_checklist_hidden_at'
+  | 'onboarding_seen_at'
+  | 'onboarding_hidden_at'
+  | 'onboarding_dismissed_at'
+  | 'tips_seen'
 >
 
 /** Los once ajustes de Ajustes › Gimnasio (migración 10). */
