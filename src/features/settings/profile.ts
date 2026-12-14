@@ -7,7 +7,7 @@ import { useNow } from '@/lib/clock'
 import { dayOf } from '@/core/time/day'
 import { deviceZone } from '@/core/time/zones'
 import type { IsoDate } from '@/core/time/day'
-import type { Database } from '@/types/schema'
+import type { Database } from '@/types/database'
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
 export type ProfileChanges = Pick<

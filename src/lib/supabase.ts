@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { env } from './env'
-import type { Database } from '@/types/schema'
+import type { Database } from '@/types/database'
 
 /**
  * Cliente único de Supabase.

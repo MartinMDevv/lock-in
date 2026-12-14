@@ -379,8 +379,12 @@ export type Database = {
           gym_welcome_seen_at: string | null
           id: string
           onboarded_at: string | null
+          onboarding_dismissed_at: string | null
+          onboarding_hidden_at: string | null
+          onboarding_seen_at: string | null
           theme: string
           timezone: string
+          tips_seen: string[]
           updated_at: string
           week_starts_on: number
           weight_unit: string
@@ -406,8 +410,12 @@ export type Database = {
           gym_welcome_seen_at?: string | null
           id: string
           onboarded_at?: string | null
+          onboarding_dismissed_at?: string | null
+          onboarding_hidden_at?: string | null
+          onboarding_seen_at?: string | null
           theme?: string
           timezone?: string
+          tips_seen?: string[]
           updated_at?: string
           week_starts_on?: number
           weight_unit?: string
@@ -432,8 +440,12 @@ export type Database = {
           gym_welcome_seen_at?: string | null
           id?: string
           onboarded_at?: string | null
+          onboarding_dismissed_at?: string | null
+          onboarding_hidden_at?: string | null
+          onboarding_seen_at?: string | null
           theme?: string
           timezone?: string
+          tips_seen?: string[]
           updated_at?: string
           week_starts_on?: number
           weight_unit?: string
