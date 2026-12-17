@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 /** Los rayos que salen del borde del anillo cuando se cierra. */
 const RAYOS = Array.from({ length: 16 }, (_, i) => ({
@@ -25,10 +25,16 @@ export function FinishAnimation({
   record: string | null
   onDone: () => void
 }) {
+  // `onDone` llega nuevo en cada render: si fuera dependencia del efecto, el
+  // plazo de 5 s se reiniciaría y nunca pasaría solo al resumen.
+  const alTerminar = useRef(onDone)
   useEffect(() => {
-    const id = setTimeout(onDone, 5000)
+    alTerminar.current = onDone
+  })
+  useEffect(() => {
+    const id = setTimeout(() => alTerminar.current(), 5000)
     return () => clearTimeout(id)
-  }, [onDone])
+  }, [])
 
   return (
     <button

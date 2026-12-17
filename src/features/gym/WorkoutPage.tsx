@@ -66,6 +66,21 @@ export function WorkoutPage() {
   const rutinas = useRoutines()
   const ejercicios = useExercises()
   const series = useWorkoutSets(workoutId)
+  // La animación de cierre vive aquí arriba y no en la sesión: al terminar se
+  // vuelve a pedir la lista de sesiones, llega con `ended_at` y la redirección
+  // de abajo la cortaba a medio camino.
+  const [fin, setFin] = useState<FinData | null>(null)
+
+  if (fin) {
+    return (
+      <FinishAnimation
+        sub={fin.sub}
+        stats={fin.stats}
+        record={fin.record}
+        onDone={() => void navigate(`/gym/session/${workoutId}/summary`, { replace: true })}
+      />
+    )
+  }
 
   if (sesiones.isPending || rutinas.isPending || ejercicios.isPending || series.isPending) return <Cargando />
 
@@ -94,9 +109,13 @@ export function WorkoutPage() {
       routineName={rutinas.data.routines.find((r) => r.id === sesion.routine_id)?.name ?? 'Sesión libre'}
       exercises={ejercicios.data}
       sets={series.data}
+      onFinish={setFin}
     />
   )
 }
+
+/** Lo que muestra la animación de cierre, fijado en el momento de terminar. */
+type FinData = { sub: string; stats: { k: string; v: string }[]; record: string | null }
 
 function Cargando() {
   return (
@@ -116,12 +135,14 @@ function Sesion({
   routineName,
   exercises,
   sets,
+  onFinish,
 }: {
   workout: Workout
   items: RoutineItem[]
   routineName: string
   exercises: Exercise[]
   sets: WorkoutSet[]
+  onFinish: (fin: FinData) => void
 }) {
   const prefs = useGymPrefs()
   const { plan, setPlan, ready } = useSessionPlan(workout.id, () =>
@@ -139,6 +160,7 @@ function Sesion({
       setPlan={setPlan}
       prefs={prefs}
       libre={workout.routine_id === null}
+      onFinish={onFinish}
     />
   )
 }
@@ -152,6 +174,7 @@ function SesionLista({
   setPlan,
   prefs,
   libre,
+  onFinish,
 }: {
   workout: Workout
   routineName: string
@@ -161,6 +184,7 @@ function SesionLista({
   setPlan: (u: (p: SessionPlan) => SessionPlan) => void
   prefs: GymPrefs
   libre: boolean
+  onFinish: (fin: FinData) => void
 }) {
   const navigate = useNavigate()
   const userId = useUserId()
@@ -172,7 +196,6 @@ function SesionLista({
   const [planAbierto, setPlanAbierto] = useState(false)
   const [selector, setSelector] = useState<null | { modo: 'agregar' } | { modo: 'reemplazar'; key: string }>(null)
   const [confirmando, setConfirmando] = useState(false)
-  const [terminando, setTerminando] = useState(false)
   const records = useRef<string[]>([])
 
   const entradas = plan.entries
@@ -222,7 +245,15 @@ function SesionLista({
       return
     }
     terminar.mutate(workout.id, { onSettled: refrescar })
-    setTerminando(true)
+    onFinish({
+      sub: routineName,
+      stats: [
+        { k: 'Duración', v: `${Math.max(1, Math.round(transcurrido / 60))} min` },
+        { k: 'Series', v: String(trabajo) },
+        { k: 'Récords', v: String(records.current.length) },
+      ],
+      record: records.current[0] ?? null,
+    })
   }
 
   function elegido(exerciseId: string) {
@@ -256,21 +287,6 @@ function SesionLista({
 
   const transcurrido = Math.floor((ahora.getTime() - new Date(workout.started_at).getTime()) / 1000)
   const trabajo = sets.filter((s) => !s.is_warmup).length
-
-  if (terminando) {
-    return (
-      <FinishAnimation
-        sub={routineName}
-        stats={[
-          { k: 'Duración', v: `${Math.max(1, Math.round(transcurrido / 60))} min` },
-          { k: 'Series', v: String(trabajo) },
-          { k: 'Récords', v: String(records.current.length) },
-        ]}
-        record={records.current[0] ?? null}
-        onDone={() => void navigate(`/gym/session/${workout.id}/summary`, { replace: true })}
-      />
-    )
-  }
 
   const nav = (
     <div className="flex items-center gap-2">
