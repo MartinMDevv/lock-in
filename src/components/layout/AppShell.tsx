@@ -104,7 +104,10 @@ export function AppShell() {
     onCommit: (i) => {
       const area = AREAS[i]
       if (!area) return
-      window.scrollTo(0, 0)
+      // Sin scrollTo aquí: la ruta nueva se dibuja uno o más cuadros después
+      // (React Router navega en una transición) y, mientras, la vecina, alineada
+      // con el scroll de antes, se veía corrida. El scroll vuelve arriba en
+      // useAreaSwipe, en el mismo cuadro en que aparece la pantalla nueva.
       void navigate(area.to, { state: { deslizado: true } })
     },
   })
