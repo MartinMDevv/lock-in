@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   afterAttempt,
+  applyChanges,
   backoffMs,
   cancelRows,
   classifyError,
@@ -168,6 +169,13 @@ describe('cancelRows', () => {
     expect(cancelRows([lote], 'movements', ['m1', 'otro']).notQueued).toEqual(['otro'])
   })
 
+  it('un cambio en espera se quita, pero su fila está en la base y hay que borrarla', () => {
+    const cambio: OutboxEntry = { ...tarea, op: 'update' }
+    expect(cancelRows([cambio], 'tasks', ['t1'])).toEqual({ queue: [], notQueued: ['t1'] })
+    // Creada y cambiada sin señal: nunca llegó a la base, no hay nada que borrar.
+    expect(cancelRows([tarea, cambio], 'tasks', ['t1'])).toEqual({ queue: [], notQueued: [] })
+  })
+
   it('no confunde tablas: el mismo id en otra tabla no se toca', () => {
     const r = cancelRows([tarea], 'movements', ['t1'])
     expect(r.queue).toEqual([tarea])
@@ -193,6 +201,26 @@ describe('mergePending', () => {
 
   it('una fila que ya llegó a la base no se repite', () => {
     expect(mergePending(servidor, [fila('s1'), fila('p1')], 'end').map((r) => r.id)).toEqual(['s1', 's2', 'p1'])
+  })
+})
+
+describe('mergePending y applyChanges con cambios (D41)', () => {
+  it('una fila creada y después cambiada en la cola sale una sola vez', () => {
+    expect(mergePending([fila('s1')], [fila('p1'), fila('p1')], 'end')).toEqual([fila('s1'), fila('p1')])
+  })
+
+  it('aplica solo a su fila, y con dos cambios manda el último', () => {
+    const filas: { id: string; hecha: string | null }[] = [
+      { id: 'a', hecha: null },
+      { id: 'b', hecha: null },
+    ]
+    expect(applyChanges(filas, [{ id: 'a', hecha: '10:00' }])).toEqual([{ id: 'a', hecha: '10:00' }, filas[1]])
+    expect(
+      applyChanges(filas, [
+        { id: 'a', hecha: '10:00' },
+        { id: 'a', hecha: null },
+      ]),
+    ).toEqual(filas)
   })
 })
 

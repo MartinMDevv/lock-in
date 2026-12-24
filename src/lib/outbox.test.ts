@@ -158,6 +158,17 @@ describe('sin señal', () => {
     expect(enviados).toHaveLength(1)
   })
 
+  it('al abrir no espera el turno que quedó de los intentos fallidos', async () => {
+    await outbox.submit(gasto('g1'))
+    await vi.waitFor(() => expect(outbox.outboxSnapshotForTests()[0]?.attempts).toBe(1))
+    outbox.closeOutbox()
+    await tick()
+    responder = () => ok
+
+    await abrir()
+    await vi.waitFor(() => expect(cola()).toEqual([]), { timeout: 500 })
+  })
+
   it('se envía en el orden en que se anotó: la sesión antes que su serie', async () => {
     await outbox.submit(sesion('w1'))
     await outbox.submit(serie('s1', 'w1'))

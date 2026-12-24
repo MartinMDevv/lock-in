@@ -1,4 +1,5 @@
 import type { QueueEntry } from '@/lib/outbox'
+import { ROW_GONE } from '@/core/sync/outbox'
 import type { OutboxError } from '@/core/sync/outbox'
 import { rowCapMessage } from '@/lib/row-cap'
 
@@ -28,6 +29,11 @@ export function statusText({
 
 /** Qué era, en palabras: lo justo para reconocerlo y volver a anotarlo si hace falta. */
 export function describeEntry(entry: QueueEntry, money: (minor: number) => string): string {
+  if (entry.op === 'update') {
+    if (entry.table === 'workouts') return 'Terminar la sesión de gimnasio'
+    const titulo = entry.drafts[0]?.title ?? ''
+    return entry.rows[0].completed_at === null ? `Volver a dejar pendiente «${titulo}»` : `Completar «${titulo}»`
+  }
   switch (entry.table) {
     case 'movements': {
       const total = entry.rows.reduce((n, r) => n + r.amount_minor, 0)
@@ -52,6 +58,8 @@ export function failureReason(error: OutboxError | null): string {
   switch (error.code) {
     case '23503':
       return 'Usa algo que ya no existe (por ejemplo, un sobre o una sesión que se borró desde otro dispositivo).'
+    case ROW_GONE:
+      return 'Ya no existe: se borró desde otro dispositivo, o antes no se pudo guardar.'
     case '23505':
       return 'Ya hay algo igual guardado.'
     case '23514':

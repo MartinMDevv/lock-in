@@ -119,7 +119,8 @@ los 5 segundos.
 
 ## Sin conexión (D24, D36)
 
-**Sin señal se lee y se crea, pero no se edita.** Son tres piezas, cada una
+**Sin señal se lee y se crea, pero no se edita**, con dos excepciones: completar
+una tarea y terminar una sesión (D41). Son tres piezas, cada una
 con su trabajo:
 
 | Pieza | Qué guarda | Para qué |
@@ -179,13 +180,17 @@ anotar un gasto ─► submit()
 
 | Falla | Ejemplos | Qué pasa |
 |---|---|---|
-| Pasajera | sin red, servidor caído (5xx), sesión vencida (401) | Se reintenta con esperas que crecen; volver la señal o volver a la app reintenta al tiro |
+| Pasajera | sin red, servidor caído (5xx), sesión vencida (401) | Se reintenta con esperas que crecen; volver la señal, volver a la app o abrirla reintenta al tiro |
 | «Ya existe» por su propio id (`23505` sobre `_pkey`) | El envío llegó pero la respuesta se perdió | Cuenta como enviada: el id lo pone el teléfono (D23), así que nunca se duplica |
 | Permanente | tope de la cuenta (`LKCAP`), un sobre que ya no existe (`23503`), RLS | Pasa a **«No se pudo guardar»** (DLQ) con su error. No traba a las de atrás |
 
 **Qué se puede crear sin señal:** gastos e ingresos (`movements`), tareas,
 sesiones del gimnasio y sus series. Son las creaciones del día a día (D24).
 Lo demás (sobres, rutinas, ejercicios, el horario) pide conexión.
+
+**Qué se puede cambiar sin señal (D41):** completar una tarea (y deshacerlo) y
+terminar una sesión. Las listas aplican lo que espera con `applyChanges`, y un
+cambio que no encuentra su fila (`LKGONE`) pasa a «No se pudo guardar».
 
 Reglas que importan:
 

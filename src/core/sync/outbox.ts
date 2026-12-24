@@ -1,5 +1,6 @@
 /**
- * La bandeja de salida (outbox) de las creaciones hechas sin señal (D24, D36).
+ * La bandeja de salida (outbox) de lo hecho sin señal (D24, D36): creaciones y
+ * dos cambios, completar una tarea y terminar una sesión (D41).
  *
  * Todo acá es puro: decide QUÉ hacer, nunca lo hace. Guardar en IndexedDB y
  * llamar a Supabase es trabajo de `lib/outbox.ts`.
@@ -29,7 +30,9 @@ export type OutboxEntry = {
   /** Identifica la entrada; no es el id de las filas. */
   id: string
   table: string
-  /** Lo que se manda a `insert`, tal cual. */
+  /** Sin valor es `insert`: así están las entradas guardadas antes de D41. */
+  op?: 'insert' | 'update'
+  /** Lo que se manda a la base: la fila a insertar, o el id y solo lo que cambia. */
   rows: readonly QueuedRow[]
   /** Las mismas filas completas, como las muestra la app mientras esperan (ver `mergePending`). */
   drafts: readonly QueuedRow[]
@@ -64,6 +67,17 @@ export type OutboxError = {
  *   un sobre que ya no existe, RLS). Reintentar daría el mismo error.
  */
 export type Verdict = 'retry' | 'done' | 'dead'
+
+/**
+ * El código propio de un cambio que no encontró su fila: se borró desde otro
+ * dispositivo, o su creación tampoco se pudo guardar. La base no lo cuenta
+ * como error (cambió 0 filas), pero callarlo sería perder algo en silencio.
+ */
+export const ROW_GONE = 'LKGONE'
+
+export function isRowGone(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === ROW_GONE
+}
 
 export function classifyError(error: OutboxError): Verdict {
   const { code = '', status = 0, message = '' } = error
@@ -172,6 +186,9 @@ export function retryDead<E extends OutboxEntry>(queue: readonly E[], entryId: s
  *
  * Devuelve la cola nueva y los ids que NO estaban en la cola (esos sí hay que
  * borrarlos en la base). Una entrada que se queda sin filas desaparece.
+ *
+ * Un cambio en espera también se quita, pero no cuenta como «estaba»: su fila
+ * ya vive en la base y hay que borrarla igual.
  */
 export function cancelRows<E extends OutboxEntry>(
   queue: readonly E[],
@@ -188,7 +205,7 @@ export function cancelRows<E extends OutboxEntry>(
     }
     const rows = e.rows.filter((r) => {
       if (!wanted.has(r.id)) return true
-      found.add(r.id)
+      if (e.op !== 'update') found.add(r.id)
       return false
     })
     if (rows.length === 0) continue
@@ -213,9 +230,21 @@ export function mergePending<T extends { id: string }>(
 ): T[] {
   if (pending.length === 0) return [...server]
   const known = new Set(server.map((r) => r.id))
-  const extra = pending.filter((r) => !known.has(r.id))
+  // La misma fila puede esperar dos veces: creada y después cambiada.
+  const extra = pending.filter((r) => !known.has(r.id) && known.add(r.id))
   if (extra.length === 0) return [...server]
   return place === 'start' ? [...extra.toReversed(), ...server] : [...server, ...extra]
+}
+
+/**
+ * Aplica a una lista los cambios que todavía esperan en la cola, en orden: si
+ * hay dos sobre la misma fila (completar y Deshacer), manda el último.
+ */
+export function applyChanges<T extends { id: string }>(
+  rows: readonly T[],
+  changes: readonly (Partial<T> & { id: string })[],
+): T[] {
+  return rows.map((row) => changes.reduce<T>((r, c) => (c.id === r.id ? { ...r, ...c } : r), row))
 }
 
 /**

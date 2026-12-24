@@ -244,7 +244,7 @@ function SesionLista({
       void navigate('/gym')
       return
     }
-    terminar.mutate(workout.id, { onSettled: refrescar })
+    terminar.mutate(workout, { onSettled: refrescar })
     onFinish({
       sub: routineName,
       stats: [

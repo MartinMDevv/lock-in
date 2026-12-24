@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import {
+  ROW_GONE,
   afterAttempt,
   cancelRows,
   classifyError,
@@ -16,7 +17,7 @@ import { appStore as store } from './kv'
 import type { Database } from '@/types/database'
 
 /**
- * La cola de lo creado sin señal (F5, D24, D36): la parte que guarda y envía.
+ * La cola de lo hecho sin señal (F5, D24, D36, D41): la parte que guarda y envía.
  * Las reglas (qué falla se reintenta, en qué orden, cuánto esperar) están en
  * `core/sync/outbox.ts`; esto solo las ejecuta.
  *
@@ -43,12 +44,28 @@ type InsertOf<T extends OutboxTable> = Tables[T]['Insert'] & { id: string }
 type RowOf<T extends OutboxTable> = Tables[T]['Row']
 
 /** Lo que entrega quien crea: la tabla, lo que va al insert y cómo se ve mientras espera. */
-export type OutboxInput = {
-  [T in OutboxTable]: { table: T; rows: InsertOf<T>[]; drafts: RowOf<T>[] }
+type CreateInput = {
+  [T in OutboxTable]: { table: T; op?: 'insert'; rows: InsertOf<T>[]; drafts: RowOf<T>[] }
 }[OutboxTable]
 
+/**
+ * Los dos cambios que también van a la cola (D41): completar una tarea (o
+ * deshacerlo) y terminar una sesión. No chocan con nada: fijan una sola
+ * columna con la hora del teléfono, y repetirlos deja lo mismo. Las demás
+ * ediciones siguen pidiendo conexión (D24).
+ */
+type ChangeOf = {
+  tasks: Pick<RowOf<'tasks'>, 'id' | 'completed_at'>
+  workouts: Pick<RowOf<'workouts'>, 'id' | 'ended_at'>
+}
+type ChangeInput = {
+  [T in keyof ChangeOf]: { table: T; op: 'update'; rows: [ChangeOf[T]]; drafts: RowOf<T>[] }
+}[keyof ChangeOf]
+
+export type OutboxInput = CreateInput | ChangeInput
+
 /** Una entrada de la cola, con sus filas tipadas según la tabla. */
-export type QueueEntry = OutboxInput & Omit<OutboxEntry, 'table' | 'rows' | 'drafts'>
+export type QueueEntry = OutboxInput & Omit<OutboxEntry, 'table' | 'op' | 'rows' | 'drafts'>
 
 // ─── Estado ──────────────────────────────────────────────────────────────
 // Vive fuera de React, como los toasts: lo usan los hooks de cada área, que
@@ -98,6 +115,11 @@ async function update(next: QueueEntry[]) {
 /** Manda las filas de una entrada. `null` si salió bien. Nunca lanza. */
 async function send(entry: OutboxInput): Promise<OutboxError | null> {
   try {
+    if (entry.op === 'update') {
+      const { data, error, status } = await change(entry)
+      if (error) return { code: error.code, status, message: error.message, details: error.details }
+      return data?.length === 0 ? { code: ROW_GONE, status, message: 'La fila ya no existe.' } : null
+    }
     const { error, status } = await insert(entry)
     if (!error) return null
     return { code: error.code, status, message: error.message, details: error.details }
@@ -108,7 +130,7 @@ async function send(entry: OutboxInput): Promise<OutboxError | null> {
 }
 
 /** Un insert por tabla: así cada una se revisa con sus propios tipos. */
-function insert(entry: OutboxInput) {
+function insert(entry: CreateInput) {
   switch (entry.table) {
     case 'movements':
       return supabase.from('movements').insert(entry.rows)
@@ -118,6 +140,20 @@ function insert(entry: OutboxInput) {
       return supabase.from('workouts').insert(entry.rows)
     case 'workout_sets':
       return supabase.from('workout_sets').insert(entry.rows)
+  }
+}
+
+/** Pide de vuelta el id: es la única forma de saber si el cambio encontró su fila. */
+function change(entry: ChangeInput) {
+  switch (entry.table) {
+    case 'tasks': {
+      const [{ id, completed_at }] = entry.rows
+      return supabase.from('tasks').update({ completed_at }).eq('id', id).select('id')
+    }
+    case 'workouts': {
+      const [{ id, ended_at }] = entry.rows
+      return supabase.from('workouts').update({ ended_at }).eq('id', id).select('id')
+    }
   }
 }
 
@@ -201,7 +237,9 @@ export async function openOutbox(userId: string, sent: (tables: ReadonlySet<Outb
   if (generation !== abierta) return
   // Lo guardado pudo romperse (o ser de una versión vieja): se queda solo lo
   // que tiene forma de entrada. Mejor perder una entrada rota que trabar la cola.
-  queue = Array.isArray(guardada) ? guardada.filter(looksLikeEntry) : []
+  // Y sin esperar el turno que traían: abrir la app es un buen momento para
+  // probar, y la espera guardada podía ser de hasta 5 minutos.
+  queue = wakeUp(Array.isArray(guardada) ? guardada.filter(looksLikeEntry) : [], Date.now())
   emit()
   window.addEventListener('online', wake)
   document.addEventListener('visibilitychange', onVisible)
@@ -245,7 +283,7 @@ export function forgetOutbox(userId: string): Promise<void> {
 }
 
 /**
- * Crea filas: las envía al tiro o, sin señal, las deja en la cola.
+ * Crea filas (o hace uno de los cambios de D41): las envía al tiro o, sin señal, las deja en la cola.
  *
  * Se resuelve cuando la creación quedó a salvo (en la base o en la cola), así
  * que el formulario se cierra igual con o sin señal. Lanza solo si la base la
@@ -311,6 +349,19 @@ export function queuedDrafts<T extends OutboxTable>(table: T): RowOf<T>[] {
     if (e.state === 'pending' && isTable(e, table)) result.push(...e.drafts)
   }
   return result
+}
+
+/** Los cambios de una tabla que esperan, para `applyChanges`. */
+export function queuedChanges<T extends keyof ChangeOf>(table: T): ChangeOf[T][] {
+  const result: ChangeOf[T][] = []
+  for (const e of queue.toSorted((a, b) => a.createdAt - b.createdAt)) {
+    if (e.state === 'pending' && isChange(e, table)) result.push(...e.rows)
+  }
+  return result
+}
+
+function isChange<T extends keyof ChangeOf>(e: QueueEntry, table: T): e is QueueEntry & { rows: ChangeOf[T][] } {
+  return e.op === 'update' && e.table === table
 }
 
 function isTable<T extends OutboxTable>(e: QueueEntry, table: T): e is QueueEntry & { table: T; drafts: RowOf<T>[] } {

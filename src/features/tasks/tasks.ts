@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { newId, optimistic } from '@/lib/optimistic'
 import { useUserId } from '@/features/settings/profile'
-import { cancelQueued, queuedDrafts, submit } from '@/lib/outbox'
-import { mergePending } from '@/core/sync/outbox'
+import { cancelQueued, queuedChanges, queuedDrafts, submit } from '@/lib/outbox'
+import { applyChanges, mergePending } from '@/core/sync/outbox'
 import type { Database } from '@/types/database'
 
 export type Task = Database['public']['Tables']['tasks']['Row']
@@ -34,7 +34,9 @@ export function useTasks() {
         .order('created_at', { ascending: true })
       if (error) throw error
       // Las creadas sin señal, al final, hasta que la cola las envíe.
-      return mergePending(data, queuedDrafts('tasks'), 'end')
+      const conLasNuevas = mergePending(data, queuedDrafts('tasks'), 'end')
+      // Y sin las completadas sin señal: la base todavía las cree pendientes.
+      return applyChanges(conLasNuevas, queuedChanges('tasks')).filter((t) => t.completed_at === null)
     },
   })
 }
@@ -142,12 +144,16 @@ export function useSetTaskDone() {
   const userId = useUserId()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ task, done }: { task: Task; done: boolean }) => {
-      const { error } = await supabase
-        .from('tasks')
-        .update({ completed_at: done ? new Date().toISOString() : null })
-        .eq('id', task.id)
-      if (error) throw error
+    // Sin señal también queda en la cola (D41), con la hora en que se tocó.
+    networkMode: 'always',
+    mutationFn: ({ task, done }: { task: Task; done: boolean }) => {
+      const completed_at = done ? nowIso() : null
+      return submit({
+        table: 'tasks',
+        op: 'update',
+        rows: [{ id: task.id, completed_at }],
+        drafts: [{ ...task, completed_at }],
+      })
     },
     ...optimistic<Task[], { task: Task; done: boolean }>(queryClient, tasksKey(userId), (list, { task, done }) =>
       done ? list.filter((t) => t.id !== task.id) : [...list.filter((t) => t.id !== task.id), task],

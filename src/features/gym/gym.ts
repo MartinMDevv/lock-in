@@ -3,8 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { newId, optimistic } from '@/lib/optimistic'
 import { useUserId } from '@/features/settings/profile'
 import { useSchedule } from '@/features/schedule/schedule'
-import { cancelQueued, queuedDrafts, submit } from '@/lib/outbox'
-import { mergePending } from '@/core/sync/outbox'
+import { cancelQueued, queuedChanges, queuedDrafts, submit } from '@/lib/outbox'
+import { applyChanges, mergePending } from '@/core/sync/outbox'
 import { missingExercises } from '@/core/gym/presets'
 import type { ExerciseTemplate, RoutinePreset } from '@/core/gym/presets'
 import type { Measure } from '@/core/gym/gym'
@@ -71,7 +71,8 @@ export function useWorkouts() {
         .order('started_at', { ascending: false })
       if (error) throw error
       // Una sesión empezada sin señal, primero: es la más nueva.
-      return mergePending(data, queuedDrafts('workouts'), 'start')
+      // Las terminadas sin señal llevan ya su hora de término.
+      return applyChanges(mergePending(data, queuedDrafts('workouts'), 'start'), queuedChanges('workouts'))
     },
   })
 }
@@ -435,11 +436,22 @@ export function useFinishWorkout() {
   const userId = useUserId()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('workouts').update({ ended_at: new Date().toISOString() }).eq('id', id)
-      if (error) throw error
+    // Sin señal queda en la cola (D41), detrás de la sesión y de sus series.
+    networkMode: 'always',
+    mutationFn: (workout: Workout) => {
+      const ended_at = new Date().toISOString()
+      return submit({
+        table: 'workouts',
+        op: 'update',
+        rows: [{ id: workout.id, ended_at }],
+        drafts: [{ ...workout, ended_at }],
+      })
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: workoutsKey(userId) }),
+    // Al tiro en la lista: sin señal no se vuelve a pedir, y la pantalla
+    // seguiría mostrando la sesión como abierta.
+    ...optimistic<Workout[], Workout>(queryClient, workoutsKey(userId), (list, workout) =>
+      list.map((w) => (w.id === workout.id ? { ...w, ended_at: new Date().toISOString() } : w)),
+    ),
   })
 }
 

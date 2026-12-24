@@ -52,6 +52,31 @@ describe('describeEntry', () => {
   })
 })
 
+describe('los cambios que esperan (D41)', () => {
+  const tarea = {
+    id: 't', user_id: 'u', title: 'Pagar la luz', notes: null, category_id: null, schedule_block_id: null, due_on: null,
+    due_time: null, priority: 0, completed_at: null, import_id: null, created_at: '', updated_at: '',
+  }
+  const cambio = (completed_at: string | null): QueueEntry => ({
+    ...base,
+    table: 'tasks',
+    op: 'update',
+    rows: [{ id: 't', completed_at }],
+    drafts: [tarea],
+  })
+
+  it('dicen qué se estaba haciendo', () => {
+    expect(describeEntry(cambio('2026-03-01T10:00:00Z'), plata)).toBe('Completar «Pagar la luz»')
+    expect(describeEntry(cambio(null), plata)).toBe('Volver a dejar pendiente «Pagar la luz»')
+    const fin: QueueEntry = { ...base, table: 'workouts', op: 'update', rows: [{ id: 'w', ended_at: 'x' }], drafts: [] }
+    expect(describeEntry(fin, plata)).toBe('Terminar la sesión de gimnasio')
+  })
+
+  it('si la fila ya no existe, lo explica', () => {
+    expect(failureReason({ code: 'LKGONE' })).toMatch(/Ya no existe/)
+  })
+})
+
 describe('failureReason', () => {
   it('el tope de la cuenta usa su propio mensaje', () => {
     const error = { code: 'LKCAP', details: '{"table":"movements","cap":50000}' }

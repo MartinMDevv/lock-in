@@ -2,6 +2,7 @@ import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { showToast } from '@/components/ui/toast'
 import { rowCapMessage } from '@/lib/row-cap'
 import { CACHE_MAX_AGE_MS } from '@/lib/persist'
+import { isRowGone } from '@/core/sync/outbox'
 
 /**
  * El QueryClient de la app.
@@ -18,7 +19,10 @@ export function createQueryClient() {
     // LKCAP) tiene su propio mensaje.
     mutationCache: new MutationCache({
       onError: (error) => {
-        showToast({ text: rowCapMessage(error) ?? 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.' })
+        const texto = isRowGone(error)
+          ? 'No se pudo guardar: ya no existe, se borró desde otro dispositivo.'
+          : (rowCapMessage(error) ?? 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.')
+        showToast({ text: texto })
       },
     }),
     defaultOptions: {

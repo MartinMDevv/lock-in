@@ -226,6 +226,8 @@ Decidida el 10-oct-2026. **Reemplaza a D12.** Sin señal, la app muestra los
 aviso «pendiente de sincronizar» y se envían al volver la señal. Editar y
 borrar siguen pidiendo conexión.
 
+> **Ampliada por D41 (24-dic-2026):** completar una tarea y terminar una sesión también funcionan sin señal.
+
 Por qué alcanza con esto: D12 descartaba el modo sin conexión porque resolver
 conflictos de ediciones costaba una semana. Crear no tiene conflictos, y como
 los `id` los genera el cliente (D23), reenviar una creación nunca la duplica.
@@ -437,6 +439,8 @@ Una cola y una caché por cuenta. Solo «Cerrar sesión» en Ajustes las borra
 pidió nadie no se lleva lo pendiente. Detalle en
 [`ARQUITECTURA.md`](ARQUITECTURA.md#sin-conexión-d24-d36).
 
+> **Ampliada por D41 (24-dic-2026):** la cola lleva también dos cambios, no solo creaciones.
+
 ### D37 · Gimnasio v2: ajustes en el perfil, plan de la sesión en el teléfono
 Decidida el 26-nov-2026, al implementar el paquete de diseño «Gimnasio v2».
 
@@ -525,3 +529,20 @@ Decidida el 8-dic-2026. Fase F13, después de la v1.
   candidatas.
 - **Quién es Pro lo decide el servidor**: un webhook de la pasarela de pago lo
   marca y la base lo hace cumplir. La interfaz solo lo muestra.
+
+### D41 · Completar una tarea y terminar una sesión también van a la cola
+Decidida el 24-dic-2026. **Amplía D24 y D36.** Sin señal, las dos se veían
+hechas pero quedaban solo en memoria: cerrar la app antes de recuperar la red
+las perdía sin aviso. Entrenar sin señal es justo el caso de la cola.
+
+Por qué estas dos y no todas las ediciones: fijan **una sola columna**
+(`completed_at`, `ended_at`) con la hora del teléfono, y repetirlas deja lo
+mismo. Editar un título o un monto sí puede chocar con otro dispositivo, y
+sigue pidiendo conexión.
+
+- La entrada lleva `op: 'update'`; sin `op` es una creación, así que lo que ya
+  esperaba en un teléfono se sigue enviando.
+- Va detrás de lo que espera: terminar llega después de la sesión y sus series.
+- **Un cambio que no encuentra su fila cuenta como falla** (`LKGONE`) y queda en
+  «No se pudo guardar». La base cambia 0 filas sin dar error, y callarlo sería
+  perder algo en silencio.
