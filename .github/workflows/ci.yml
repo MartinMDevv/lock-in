@@ -30,7 +30,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          # Sin `cache: npm`: el runner es propio y ya guarda los paquetes en ~/.npm.
+          # Con ella bajaba 890 MB de GitHub en cada corrida (5 de los 6 minutos).
 
       - run: npm ci
       - run: npm run lint
