@@ -186,7 +186,7 @@ flowchart TD
 Lo que también está cubierto: topes de filas por cuenta para que nadie llene la base de todos,
 funciones internas sin `execute` para la API, y un escáner que frena claves y datos personales en
 cada commit y en el CI. Todo está probado con dos cuentas en
-[`scripts/rls-check.sql`](scripts/rls-check.sql) (137 pruebas), y corre en cada push.
+[`scripts/rls-check.sql`](scripts/rls-check.sql) (173 pruebas), y corre en cada push.
 
 ### Tu IA, conectada (MCP)
 

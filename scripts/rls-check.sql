@@ -6,7 +6,8 @@
 -- Qué hace: crea dos cuentas ficticias (A y B), le crea a B una fila en cada
 -- tabla, y después, actuando como A, intenta leer, editar, borrar e insertar
 -- datos de B, y colgar filas propias de datos de B (D31). También revisa que
--- la API sin sesión (anon) no vea ninguna tabla.
+-- la API sin sesión (anon) no vea ninguna tabla, y que borrar la cuenta A no
+-- toque a B.
 --
 -- No deja rastro: el bloque SIEMPRE termina con un error a propósito, y un
 -- error deshace todo lo que el bloque hizo, también las cuentas ficticias.
@@ -252,7 +253,61 @@ begin
   end loop;
 
   -- -------------------------------------------------------------------------
-  -- 6 · Resultado. Siempre es un error, para que se deshaga todo
+  -- 6 · «Borrar mi cuenta» borra solo a quien la llama (D30, D39)
+  -- -------------------------------------------------------------------------
+  -- Es security definer: corre con permisos altos y RLS no la frena, así que
+  -- sus propias revisiones son lo único que protege a las demás cuentas.
+  pruebas := pruebas + 1;
+  begin
+    perform public.delete_my_account();   -- acá todavía se actúa como anon
+    fallas := fallas || 'delete_my_account: se pudo llamar sin sesión'::text;
+  exception
+    when insufficient_privilege then null;  -- 42501: lo que se espera
+  end;
+
+  -- Una IA conectada, aunque tenga el token de A.
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims',
+                     json_build_object('sub', a, 'role', 'authenticated', 'client_id', 'rls-ia')::text, true);
+  pruebas := pruebas + 1;
+  begin
+    perform public.delete_my_account();
+    fallas := fallas || 'delete_my_account: una IA pudo borrar la cuenta'::text;
+  exception
+    when insufficient_privilege then null;
+  end;
+
+  -- A, desde la app: se va A con todo lo suyo, y B queda entera.
+  perform set_config('request.jwt.claims',
+                     json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform public.delete_my_account();
+  perform set_config('role', 'none', true);
+
+  pruebas := pruebas + 1;
+  if exists (select 1 from auth.users where id = a) then
+    fallas := fallas || 'delete_my_account: no borró la cuenta que la llamó'::text;
+  end if;
+
+  pruebas := pruebas + 1;
+  if not exists (select 1 from auth.users where id = b) then
+    fallas := fallas || 'delete_my_account: A borró la cuenta de B'::text;
+  end if;
+
+  foreach t in array tablas loop
+    dueno := case t when 'profiles' then 'id' else 'user_id' end;
+    pruebas := pruebas + 2;
+    execute format('select count(*) from public.%I where %I = %L', t, dueno, a) into n;
+    if n <> 0 then
+      fallas := fallas || format('%s: quedaron %s fila(s) de una cuenta borrada', t, n);
+    end if;
+    execute format('select count(*) from public.%I where %I = %L', t, dueno, b) into n;
+    if n = 0 then
+      fallas := fallas || format('%s: borrar la cuenta A se llevó filas de B', t);
+    end if;
+  end loop;
+
+  -- -------------------------------------------------------------------------
+  -- 7 · Resultado. Siempre es un error, para que se deshaga todo
   -- -------------------------------------------------------------------------
   if cardinality(fallas) > 0 then
     raise exception E'RLS FALLÓ: % de % pruebas.\n· %',
