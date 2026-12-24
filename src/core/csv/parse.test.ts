@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csvCell, encodeCsv } from './csv.ts'
-import { detectSeparator, parseCsv, uncell } from './parse.ts'
+import { detectSeparator, parseCsv, repairEncoding, uncell } from './parse.ts'
 
 describe('parseCsv', () => {
   it('lee lo que escribe la exportación, ida y vuelta', () => {
@@ -52,5 +52,30 @@ describe('uncell', () => {
   it('deja los apóstrofos que son texto', () => {
     expect(uncell("'90s")).toBe("'90s")
     expect(uncell('normal')).toBe('normal')
+  })
+})
+
+describe('repairEncoding: un UTF-8 que otra app leyó como Latin-1', () => {
+  const sano = 'fecha,nota\r\n2026-11-04,Café Ñoquis Ánimo «ya» 🍝\r\n'
+  const bytes = new TextEncoder().encode('\uFEFF' + sano)
+
+  it('recupera el encabezado, las tildes y los emojis, venga de Latin-1 o de Windows-1252', () => {
+    const latin1 = Array.from(bytes, (b) => String.fromCharCode(b)).join('')
+    const windows = new TextDecoder('windows-1252').decode(bytes)
+    for (const roto of [latin1, windows]) {
+      expect(parseCsv(roto)).toEqual(parseCsv(sano))
+      expect(parseCsv(roto).header).toEqual(['fecha', 'nota'])
+    }
+  })
+
+  it('si no calza entero, deja el texto como venía en vez de adivinar', () => {
+    const mezclado = 'ï»¿fecha\n漢字\n'
+    expect(repairEncoding(mezclado)).toBe(mezclado)
+    const cortado = 'ï»¿fecha\nÃ\n'
+    expect(repairEncoding(cortado)).toBe(cortado)
+  })
+
+  it('no toca un archivo sano', () => {
+    expect(repairEncoding(sano)).toBe(sano)
   })
 })

@@ -140,7 +140,8 @@ export function columns(
   if (faltan.length > 0) {
     out.errors.push({
       line: 1,
-      message: `Faltan columnas: ${faltan.join(', ')}. La primera fila tiene que ser: ${known.join(',')}`,
+      // Lo que trae, a la vista: un nombre mal escrito o con un carácter raro se nota al tiro.
+      message: `Faltan columnas: ${faltan.join(', ')}. La primera fila tiene que ser: ${known.join(',')}. El archivo trae: ${csv.header.join(',').slice(0, 120)}`,
     })
     return null
   }

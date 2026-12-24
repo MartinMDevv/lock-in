@@ -58,6 +58,8 @@ CSV guardado desde un Excel en español también entre.
 - Primero muestra la vista previa: las filas que entran y **un error por fila
   con su número de línea**. Con un solo error no se guarda nada: se corrige el
   archivo y se vuelve a elegir.
+- Si una app rompió las tildes al pasar el archivo (`CafÃ©`), las repara
+  (`repairEncoding`). Solo cuando el BOM llegó roto, que es lo que lo delata.
 - Es tolerante con lo que hace una planilla al guardar: separador `,` o `;`,
   columnas en cualquier orden y con mayúsculas (las de más se avisan y se
   ignoran), días `DD-MM-AAAA` o `DD/MM/AAAA`, y con `;` montos con coma

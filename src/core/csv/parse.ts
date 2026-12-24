@@ -3,6 +3,7 @@
  *
  * Acepta lo que sale de Lock In y lo que guarda una planilla:
  * - Con o sin BOM, saltos de línea CRLF o LF.
+ * - Con las tildes rotas por el camino, si se pueden recuperar (`repairEncoding`).
  * - Separado por coma o por punto y coma (Excel en español guarda con `;`).
  *   Se decide mirando la primera línea, fuera de las comillas.
  * - Celdas entre comillas con comas, saltos de línea y comillas dobles adentro.
@@ -32,8 +33,41 @@ export function detectSeparator(text: string): Separator {
   return puntoYComa > comas ? ';' : ','
 }
 
+/** Así se ve el BOM de UTF-8 cuando alguien lo leyó como Latin-1. */
+const BROKEN_BOM = 'ï»¿'
+
+/**
+ * Arregla un archivo UTF-8 que una app leyó como Latin-1 (o Windows-1252) y
+ * volvió a guardar, algo que pasa al mandarlo de un aparato a otro: «Café»
+ * llega como «CafÃ©» y la primera columna deja de llamarse `fecha`.
+ *
+ * Solo actúa si el BOM llegó roto, que es la prueba de que pasó. Si algún
+ * carácter no calza, devuelve el texto tal cual en vez de adivinar.
+ */
+export function repairEncoding(text: string): string {
+  if (!text.startsWith(BROKEN_BOM)) return text
+  const byteOf = new Map<string, number>()
+  const latin = new TextDecoder('windows-1252')
+  for (let b = 0; b < 256; b++) {
+    byteOf.set(String.fromCharCode(b), b)
+    byteOf.set(latin.decode(Uint8Array.of(b)), b)
+  }
+  const bytes = new Uint8Array(text.length)
+  for (let i = 0; i < text.length; i++) {
+    const b = byteOf.get(text.charAt(i))
+    if (b === undefined) return text
+    bytes[i] = b
+  }
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return text
+  }
+}
+
 export function parseCsv(input: string): ParsedCsv {
-  const text = input.startsWith('﻿') ? input.slice(1) : input
+  const sano = repairEncoding(input)
+  const text = sano.startsWith('\uFEFF') ? sano.slice(1) : sano
   const separator = detectSeparator(text)
   const records: { line: number; cells: string[] }[] = []
 
