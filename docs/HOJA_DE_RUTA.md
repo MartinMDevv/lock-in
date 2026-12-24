@@ -31,8 +31,8 @@ Dos reglas:
 | **F0 · Cimientos y esqueleto** | Arranca, se verifica sola, está publicada y se navega | ✅ cerrada el 28-oct-2026 |
 | **F1 · Base de datos definitiva** | Las 15 tablas en producción, con RLS probada | ✅ cerrada el 28-oct-2026: 7 migraciones, *Advisors* limpio, RLS 127/127 y primer respaldo |
 | **F2 · El diseño en el código** | La app se ve como el prototipo | ✅ cerrada el 31-oct-2026. Las animaciones no se desactivan (D35); falta solo mirar el tema claro en el teléfono |
-| **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | 🚧 escrita (29 al 31-oct, con los paquetes de diseño 4, 5 y 6); revisada en el código el 23-dic. Falta probarla en el teléfono, medir los 5 segundos y usarla un día entero |
-| **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | 🚧 manifest, íconos y service worker listos (03-nov); faltan las dos semanas de uso |
+| **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | ✅ cerrada por el autor el 23-dic-2026, tras revisar el código y probar los cinco arreglos. Los 5 segundos los midió el autor, y se cumplen |
+| **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | ✅ cerrada por el autor el 23-dic-2026. No quedó anotado qué recortar |
 | **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | 🧪 caché guardada y cola con DLQ escritas y probadas en código (03-nov, D36); faltan las pruebas manuales en el teléfono |
 | **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | 🚧 todo escrito (8 y 9-dic): exportar, importar las cinco áreas con deshacer y la prueba de ida y vuelta; falta probarlo en el teléfono y medir el minuto |
 | **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | 🚧 RLS probada a mano, topes por cuenta y cabeceras; «Borrar mi cuenta» hecho (8-dic); falta la prueba en CI y los *Advisors* |
@@ -187,8 +187,8 @@ Antes era el Hito 2.
 *Termina cuando se puede vivir un día entero dentro de la app, y cada registro
 toma menos de 5 segundos (medido con cronómetro, no estimado).*
 
-Escrita el 29-oct-2026, área por área y con un commit por área. **Falta
-probarla en el teléfono** y medir los 5 segundos con cronómetro.
+Escrita el 29-oct-2026, área por área y con un commit por área. Cerrada el
+23-dic-2026.
 
 - [x] Ajustes: nombre, moneda, zona horaria y tema. Se guarda al tocar, sin botón, con un aviso chico de «Guardado»; moneda y zona abren la hoja de la app en vez de la lista nativa de Android. La zona se elige en dos pasos (región → ciudad, con su desfase UTC), tiene buscador, ofrece la del teléfono arriba y se detecta sola la primera vez.
 - [x] Presets de la primera vez, que **insertan filas**: en Plata (Ahorro agresivo, 50/30/20, Desde cero, `core/money/presets.ts`) y en Gimnasio (Cuerpo completo, Torso/Pierna, Empuje/Tirón/Pierna, `core/gym/presets.ts`). Van dentro de cada área y no en una bienvenida aparte. `profiles.onboarded_at` marca la primera vez: ahí se toma la zona horaria del dispositivo.
@@ -224,12 +224,12 @@ probarla en el teléfono** y medir los 5 segundos con cronómetro.
   - Google Calendar no está entre los pasos (son 5 y no 6) y en el recorrido dice «Pronto»: la conexión todavía no existe. Lo que hay que sumar está en [`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md).
   - El recorrido muestra las opciones reales de Registrar (Gasto, Tarea, Serie, Ingreso) y no Bloque ni Peso.
   - «Conectar una IA» lleva a Ajustes › Conexiones, porque se conecta desde la IA y no desde Lock In.
-- [x] **Revisión del código** (23-dic-2026). Cinco arreglos, con pruebas. **Falta probarlos en el teléfono.**
+- [x] **Revisión del código** (23-dic-2026). Cinco arreglos, con pruebas. Probados en producción por el autor y en Chrome, salvo los del ingreso, que cubren las pruebas automáticas.
   - Plata: un ingreso que ningún sobre puede recibir ya no se da por guardado, y no se reparte sin los movimientos cargados (los fijos cobraban de nuevo).
   - Hoy: cada sobre muestra lo disponible, igual que en Plata (`balance.ts › envelopeAmount`).
   - Tareas: completar una y cambiar de pantalla al tiro ya no la pierde.
   - Horario: deshacer el borrado de un bloque conserva su vigencia.
-- [ ] **En el teléfono, para cerrar la fase:** gasto, tarea, serie e ingreso en menos de 5 segundos cada uno; los paneles Hoy, Horario, Tareas y Plata, uno por uno; y un día entero dentro de la app.
+- [x] **Fase cerrada por decisión del autor** (23-dic-2026). Los 5 segundos por registro los midió el autor, y se cumplen (anotado el 24-dic). No quedó anotado el repaso de los paneles Hoy, Horario, Tareas y Plata uno por uno, ni el día entero dentro de la app.
 
 Ctrl K con el sobre a mano, transferir entre sobres y el barrido de fin de mes
 pasaron a la F8, y sumar los saldos en la base, a la F10 (23-dic-2026).
@@ -244,8 +244,8 @@ una forma rápida de que se desinstale.
 
 - [x] Manifest, íconos (incluido el *maskable*) y color de tema (30-oct-2026, del paquete de marca «Logo final»). El ícono de afuera es **siempre el oscuro**, sea cual sea el tema de la persona; dentro de la app el logo (`LogoMark`) sigue el tema.
 - [x] Service worker: cachea la cáscara y los recursos. Es para la web y la PWA: dentro de las apps de F10b los archivos ya vienen empaquetados (D34). 03-nov: `vite-plugin-pwa` 2.0 con `registerType: 'prompt'` (aviso «Hay una versión nueva · Recargar» en `UpdatePrompt.tsx`, revisa cada hora con la app abierta), 15 archivos guardados (solo el alfabeto latino de las fuentes) y `sw.js` con `no-cache` en Vercel y nginx. Falta verlo en el teléfono. ⚠️ `npm audit` marca 10 avisos (2 bajos, 8 moderados) en `workbox-build`, que solo corre en el build sobre archivos propios: el bundle queda en 0 (`npm audit --omit=dev`). El arreglo que propone npm baja el plugin a la 1.1, que no es compatible con Vite 8; se revisa cuando salga una versión nueva de Workbox.
-- [ ] Instalar en el teléfono y en el computador.
-- [ ] **Dos semanas de uso real.** Anotar cada fricción en un issue, sin arreglar nada en el momento.
+- [x] Instalar en el teléfono y en el computador.
+- [x] **Dos semanas de uso real** (cerradas por el autor el 23-dic-2026). Anotar cada fricción en un issue, sin arreglar nada en el momento.
 - [ ] Al final: recortar lo que no se usó. **Se recorta, nunca se agrega.**
 
 ## F5 · Sincronía y sin conexión
@@ -255,8 +255,9 @@ una forma rápida de que se desinstale.
 - [ ] 🧪 Persistir la caché de TanStack Query en IndexedDB: la app abre con los últimos datos sin señal. 03-nov: `lib/persist.ts`, una caché por cuenta, vence a los 7 días, se borra al cerrar sesión. 6 pruebas en `persist.test.ts`.
 - [ ] 🧪 Persistir las **creaciones** pendientes y reintentarlas al volver la señal, con el aviso «pendiente de sincronizar». Editar y borrar siguen pidiendo conexión (D24). 03-nov: la cola es un outbox en IndexedDB con DLQ visible «No se pudo guardar» (D36); gastos, tareas, sesiones y series; la hora la pone el teléfono. 29 pruebas en `core/sync`, 21 en `outbox.test.ts`, 11 de textos y una de punta a punta en `App.test.tsx`.
 - [ ] Refrescar al volver a la pestaña; evaluar Supabase Realtime para que el computador vea al instante lo que se anotó en el teléfono.
-- [x] Pruebas manuales escritas, paso a paso: son 7, en [`CORRER.md`](CORRER.md#6--probar-sin-conexión) (03-nov). Las cuatro originales más el orden sesión → series, borrar algo pendiente y el aviso al cerrar sesión.
-- [ ] Pasar las 7 pruebas manuales en el teléfono.
+- [x] Pruebas manuales escritas, paso a paso: eran 7 y son 9 desde D41, en [`CORRER.md`](CORRER.md#6--probar-sin-conexión) (03-nov). Las cuatro originales más el orden sesión → series, borrar algo pendiente y el aviso al cerrar sesión.
+- [ ] Pasar las 9 pruebas manuales en el teléfono.
+- [x] Completar una tarea o terminar una sesión sin señal va a la cola (24-dic, D41). Antes quedaba solo en memoria y se perdía al cerrar la app. Suma las pruebas manuales 8 y 9.
 
 ## F6 · Importar y exportar
 

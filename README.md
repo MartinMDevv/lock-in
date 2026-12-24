@@ -219,7 +219,7 @@ vive en la [HOJA DE RUTA](docs/HOJA_DE_RUTA.md).
 | 🟡 | Entrada | Google con PKCE; **solo cuentas invitadas** mientras la app de Google está en modo prueba | [D32](docs/DECISIONES.md) |
 | 🟢 | Las cinco áreas | Hoy, Horario, Tareas, Gimnasio y Plata guardan datos, en el teléfono y en el escritorio | [PLAN](docs/PLAN.md) |
 | 🟢 | Gimnasio v2 | sesión a pantalla completa, plan del día, calentamientos, descanso y Ajustes › Gimnasio | [BRIEF GIMNASIO](docs/BRIEF_GIMNASIO.md) |
-| 🟡 | Instalable | PWA con service worker; falta usarla dos semanas antes de cerrar la fase | [HOJA DE RUTA · F4](docs/HOJA_DE_RUTA.md) |
+| 🟢 | Instalable | PWA con service worker, instalada y en uso | [HOJA DE RUTA · F4](docs/HOJA_DE_RUTA.md) |
 | 🟡 | Sin señal | caché guardada y cola con DLQ, probadas en código; faltan las pruebas manuales en el teléfono | [D36](docs/DECISIONES.md) |
 | 🟢 | Tus datos | exportar en CSV o JSON, importar las cinco áreas con deshacer, y borrar la cuenta | [FORMATO CSV](docs/FORMATO_CSV.md) |
 
