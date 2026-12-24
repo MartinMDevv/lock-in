@@ -132,6 +132,8 @@ function Formulario({
             color: block.color,
             location: block.location,
             category: block.category,
+            valid_from: block.valid_from,
+            valid_until: block.valid_until,
           },
           slots: slots.map((s) => ({
             id: s.id,

@@ -31,7 +31,9 @@ export function useSchedule() {
   })
 }
 
-export type BlockInput = Pick<Block, 'id' | 'title' | 'color' | 'location' | 'category'>
+export type BlockInput = Pick<Block, 'id' | 'title' | 'color' | 'location' | 'category'> &
+  /** Solo al deshacer un borrado: sin esto el bloque volvería sin su fecha de término. */
+  Partial<Pick<Block, 'valid_from' | 'valid_until'>>
 export type SlotInput = Pick<Slot, 'id' | 'weekday' | 'starts_at' | 'ends_at' | 'routine_id'>
 
 /**
