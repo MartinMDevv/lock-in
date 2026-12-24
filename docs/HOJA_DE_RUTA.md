@@ -24,14 +24,14 @@ Dos reglas:
 2. **Cada fase tiene un «Termina cuando».** Si eso no se cumple, la fase no
    está cerrada, aunque todas sus casillas estén marcadas.
 
-## Estado general (8-dic-2026)
+## Estado general (23-dic-2026)
 
 | Fase | Qué deja lista | Avance |
 |---|---|---|
 | **F0 · Cimientos y esqueleto** | Arranca, se verifica sola, está publicada y se navega | ✅ cerrada el 28-oct-2026 |
 | **F1 · Base de datos definitiva** | Las 15 tablas en producción, con RLS probada | ✅ cerrada el 28-oct-2026: 7 migraciones, *Advisors* limpio, RLS 127/127 y primer respaldo |
 | **F2 · El diseño en el código** | La app se ve como el prototipo | ✅ cerrada el 31-oct-2026. Las animaciones no se desactivan (D35); falta solo mirar el tema claro en el teléfono |
-| **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | 🚧 escrita (29 al 31-oct, con los paquetes de diseño 4, 5 y 6); falta probarla en el teléfono, medir los 5 segundos, Ctrl K y transferir |
+| **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | 🚧 escrita (29 al 31-oct, con los paquetes de diseño 4, 5 y 6); revisada en el código el 23-dic. Falta probarla en el teléfono, medir los 5 segundos y usarla un día entero |
 | **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | 🚧 manifest, íconos y service worker listos (03-nov); faltan las dos semanas de uso |
 | **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | 🧪 caché guardada y cola con DLQ escritas y probadas en código (03-nov, D36); faltan las pruebas manuales en el teléfono |
 | **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | 🚧 todo escrito (8 y 9-dic): exportar, importar las cinco áreas con deshacer y la prueba de ida y vuelta; falta probarlo en el teléfono y medir el minuto |
@@ -197,12 +197,10 @@ probarla en el teléfono** y medir los 5 segundos con cronómetro.
 - [x] Horario: bloque con sus horarios y uno de los 10 colores; vista día con la línea «ahora» y vista semana (`core/schedule/day.ts`).
 - [x] Gimnasio: rutinas con sus días en el Horario (D22), sesión activa a pantalla completa con la vez pasada, la carga anterior precargada, récord nuevo, descanso y calentamiento; racha; sesión libre (`core/gym/gym.ts`).
 - [x] Archivar y desarchivar sobres, ejercicios y rutinas (D30). Los ejercicios se archivan desde el selector (31-oct). Los sobres además se pueden **borrar** manteniendo presionada la tarjeta, con confirmación (`lib/long-press.ts`). Lo archivado se ve en **Ajustes › Archivados**, con pestañas Sobres y Ejercicios. **Falta probarlo en el teléfono.**
-- [ ] Ctrl K en el escritorio, eligiendo el sobre a mano (D28).
 - [x] **Hoy con datos reales**: tu día, qué vence (se completa ahí), gimnasio y plata. En el escritorio, dos columnas.
 - [x] Estados vacío, cargando y error en cada área.
 - [x] **Horario: la tira de días es un carrusel** (30-oct, `WeekStrip.tsx`): se desliza para pasar de semana, con imán; las flechas siguen.
 - [x] **Plata más clara** (30-oct), tras verla en el teléfono: cada sobre muestra **«Disponible»** (lo que tiene sin pasar el tope, `core/money/balance.ts › spendable`) en vez del saldo y el tope por separado; reglas dichas en palabras («Recibe $X de cada ingreso»); antes del primer ingreso, «Así funciona» en 3 pasos y «Registrar tu primer ingreso»; el sobre se crea con solo nombre y regla, con un ejemplo en vivo de cuánto recibe, y el resto va en «Más opciones»; el gasto muestra lo disponible de cada sobre y avisa si lo deja en rojo o pasa el tope (`expenseWarning`).
-- [ ] Transferir entre sobres y el barrido de fin de mes: el modelo los tiene (`kind = 'transfer'`, `period_closures`), la interfaz todavía no. La única transferencia que existe es la de archivar un sobre con saldo (31-oct).
 - [x] **Paquete de diseño (4), Plata y stepper** (31-oct-2026). **Falta probarlo en el teléfono.**
   - **D33**: un monto fijo se completa por mes y no por ingreso. Con ingresos de a poco, el arriendo ya no se cobra en cada pago (`allocate.ts` + `balance.ts › receivedIn`).
   - La guía de la primera vez en 4 pasos reemplaza a los tres presets: cómo te entra la plata, el modelo (50/30/20, Lo fijo primero o 70/20/10), los montos que se recalculan en los dos sentidos y «Pruébalo». En el escritorio va en tres columnas. La simulación usa el mismo reparto que un ingreso de verdad (`core/money/presets.ts`). Vida diaria nace con tope igual a su monto.
@@ -226,7 +224,15 @@ probarla en el teléfono** y medir los 5 segundos con cronómetro.
   - Google Calendar no está entre los pasos (son 5 y no 6) y en el recorrido dice «Pronto»: la conexión todavía no existe. Lo que hay que sumar está en [`GOOGLE_CALENDAR.md`](GOOGLE_CALENDAR.md).
   - El recorrido muestra las opciones reales de Registrar (Gasto, Tarea, Serie, Ingreso) y no Bloque ni Peso.
   - «Conectar una IA» lleva a Ajustes › Conexiones, porque se conecta desde la IA y no desde Lock In.
-- [ ] Los saldos suman todos los movimientos en el navegador, pidiéndolos de a 1.000. Con años de uso conviene una vista que sume en la base (una migración).
+- [x] **Revisión del código** (23-dic-2026). Cinco arreglos, con pruebas. **Falta probarlos en el teléfono.**
+  - Plata: un ingreso que ningún sobre puede recibir ya no se da por guardado, y no se reparte sin los movimientos cargados (los fijos cobraban de nuevo).
+  - Hoy: cada sobre muestra lo disponible, igual que en Plata (`balance.ts › envelopeAmount`).
+  - Tareas: completar una y cambiar de pantalla al tiro ya no la pierde.
+  - Horario: deshacer el borrado de un bloque conserva su vigencia.
+- [ ] **En el teléfono, para cerrar la fase:** gasto, tarea, serie e ingreso en menos de 5 segundos cada uno; los paneles Hoy, Horario, Tareas y Plata, uno por uno; y un día entero dentro de la app.
+
+Ctrl K con el sobre a mano, transferir entre sobres y el barrido de fin de mes
+pasaron a la F8, y sumar los saldos en la base, a la F10 (23-dic-2026).
 
 ## F4 · PWA y uso de prueba
 
@@ -295,6 +301,8 @@ lista. Nada de aquí es bloqueante: son mejoras a algo que ya funciona.
 | ✅ | **Servidor MCP** (D39, 8-dic; v1.2 y MCP local funcionando el 9-dic, la Edge Function queda en pausa a propósito) | Pedido del autor: que cada persona conecte su propia IA (Claude, ChatGPT…) a su Lock In. Edge Function con MCP por HTTP; entra con OAuth y una pantalla de permiso en la app, con el token de la persona, así que RLS y los topes siguen mandando. v1 solo lee y crea, como D24: resumen de Hoy, sobres con su disponible, tareas, horario de un día y progreso del gimnasio; crear gasto, tarea y sesión con series. Diseño y pasos M0–M6 en [`MCP.md`](MCP.md) | 🟡 |
 | ✅ | Reparto al ingresar plata | Las tres perillas del sobre en la interfaz. Hecho en la F3 (hoja del sobre con fijo/porcentaje, `IncomeForm` con `allocateIncome`). Verificado en el código el 9-dic: la fila había quedado sin marcar | 🟡 |
 | ✅ | Topes con reinicio | Cuánto queda del período, calculado (D6). Hecho en la F3: tope mensual en el sobre, consumo del mes con `spentIn` y estado con `capStatus` en Plata y Hoy. Verificado en el código el 9-dic: la fila había quedado sin marcar | 🟡 |
+| ⬜ | Ctrl K eligiendo el sobre a mano | Escribir el gasto completo en el escritorio (D28). Hoy Ctrl K abre Registrar. Viene de la F3; espera a que el autor lo pida | 🟢 |
+| ⬜ | Transferir entre sobres | El modelo lo tiene (`kind = 'transfer'`); en la interfaz solo existe al archivar un sobre con saldo. Viene de la F3; espera a que el autor lo pida | 🟢 |
 | ⬜ | Barrido de fin de mes | Pregunta una vez por sobre y mes, recuerda la respuesta en `period_closures` y se puede deshacer | 🟢 |
 | ⬜ | Metas con ritmo | Cuánto falta y a qué ritmo (D21) | 🟢 |
 | ✅ | Rutinas y racha | Rutinas configurables; racha sobre los días que tocaba (D22). Hecho en la F3 y el Gimnasio v2 (`streakDays`, `weekStrip`). Verificado en el código el 9-dic: la fila había quedado sin marcar | 🟢 |
@@ -319,6 +327,7 @@ teléfono no alcanzan.
 ## F10 · Revisión de arquitectura y buenas prácticas
 
 - [ ] Reescribir [`ARQUITECTURA.md`](ARQUITECTURA.md) explicando **cada parte, cómo se conecta y por qué es así**: base → RLS → cliente → caché → pantallas → `core/`.
+- [ ] Sumar los saldos en la base: hoy el navegador pide todos los movimientos de a 1.000 y los suma. Con años de uso conviene una vista (una migración). Viene de la F3.
 - [ ] `core/` sigue puro y con pruebas; cobertura de `core/` sobre 90 %.
 - [ ] Revisar `DECISIONES.md`: si alguna quedó vieja, se marca como reemplazada, no se borra.
 - [ ] Accesibilidad: contraste AA (ya viene en los tokens), foco visible, navegación con teclado en el escritorio.
