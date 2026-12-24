@@ -162,7 +162,7 @@ no reemplazan esto). Antes de cada una, abrir la app una vez con señal.
 | 6 | Modo avión → anotar un gasto → borrarlo antes de volver la señal | Desaparece y no se envía nunca |
 | 7 | Modo avión → anotar algo → Ajustes → Cerrar sesión | Avisa cuántas cosas se perderían y pide «Cerrar sesión igual» |
 | 8 | Modo avión → completar una tarea → cerrar la app del todo → abrirla → quitar el modo avión | La tarea no reaparece, y en el computador queda completada |
-| 9 | Modo avión → empezar una sesión, anotar dos series y terminarla → cerrar la app del todo → quitar el modo avión → abrirla | Llegan la sesión y las series, y la sesión queda terminada con la hora en que se terminó |
+| 9 | Modo avión → empezar una sesión, anotar dos series, terminarla y escribir una nota → cerrar la app del todo → quitar el modo avión → abrirla | Llegan la sesión y las series, y la sesión queda terminada con la hora en que se terminó y su nota |
 
 Para ver lo guardado en el teléfono desde el computador: Chrome →
 `chrome://inspect` → la app → *Application* → *IndexedDB* → `keyval-store`.

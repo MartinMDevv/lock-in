@@ -540,6 +540,8 @@ Por qué estas dos y no todas las ediciones: fijan **una sola columna**
 mismo. Editar un título o un monto sí puede chocar con otro dispositivo, y
 sigue pidiendo conexión.
 
+- **La nota de la sesión** se sumó el mismo día por lo mismo: se escribe justo al
+  terminar, muchas veces todavía sin señal.
 - La entrada lleva `op: 'update'`; sin `op` es una creación, así que lo que ya
   esperaba en un teléfono se sigue enviando.
 - Va detrás de lo que espera: terminar llega después de la sesión y sus series.

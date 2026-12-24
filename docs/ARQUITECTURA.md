@@ -119,8 +119,8 @@ los 5 segundos.
 
 ## Sin conexión (D24, D36)
 
-**Sin señal se lee y se crea, pero no se edita**, con dos excepciones: completar
-una tarea y terminar una sesión (D41). Son tres piezas, cada una
+**Sin señal se lee y se crea, pero no se edita**, con tres excepciones: completar
+una tarea, terminar una sesión y escribir su nota (D41). Son tres piezas, cada una
 con su trabajo:
 
 | Pieza | Qué guarda | Para qué |
@@ -188,8 +188,8 @@ anotar un gasto ─► submit()
 sesiones del gimnasio y sus series. Son las creaciones del día a día (D24).
 Lo demás (sobres, rutinas, ejercicios, el horario) pide conexión.
 
-**Qué se puede cambiar sin señal (D41):** completar una tarea (y deshacerlo) y
-terminar una sesión. Las listas aplican lo que espera con `applyChanges`, y un
+**Qué se puede cambiar sin señal (D41):** completar una tarea (y deshacerlo),
+terminar una sesión y escribir su nota. Las listas aplican lo que espera con `applyChanges`, y un
 cambio que no encuentra su fila (`LKGONE`) pasa a «No se pudo guardar».
 
 Reglas que importan:

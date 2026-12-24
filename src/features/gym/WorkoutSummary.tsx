@@ -198,7 +198,7 @@ function Resumen({
 
   function listo() {
     const limpio = texto.trim()
-    if (limpio !== (workout.notes ?? '')) nota.mutate({ id: workout.id, notes: limpio === '' ? null : limpio })
+    if (limpio !== (workout.notes ?? '')) nota.mutate({ workout, notes: limpio === '' ? null : limpio })
     forgetPlan(userId, workout.id)
     void navigate('/gym')
   }

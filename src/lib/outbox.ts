@@ -49,14 +49,14 @@ type CreateInput = {
 }[OutboxTable]
 
 /**
- * Los dos cambios que también van a la cola (D41): completar una tarea (o
- * deshacerlo) y terminar una sesión. No chocan con nada: fijan una sola
- * columna con la hora del teléfono, y repetirlos deja lo mismo. Las demás
- * ediciones siguen pidiendo conexión (D24).
+ * Los cambios que también van a la cola (D41): completar una tarea (o
+ * deshacerlo), terminar una sesión y escribir su nota. Cada uno fija una sola
+ * columna, y repetirlo deja lo mismo. Las demás ediciones siguen pidiendo
+ * conexión (D24).
  */
 type ChangeOf = {
   tasks: Pick<RowOf<'tasks'>, 'id' | 'completed_at'>
-  workouts: Pick<RowOf<'workouts'>, 'id' | 'ended_at'>
+  workouts: Pick<RowOf<'workouts'>, 'id'> & (Pick<RowOf<'workouts'>, 'ended_at'> | Pick<RowOf<'workouts'>, 'notes'>)
 }
 type ChangeInput = {
   [T in keyof ChangeOf]: { table: T; op: 'update'; rows: [ChangeOf[T]]; drafts: RowOf<T>[] }
@@ -151,8 +151,8 @@ function change(entry: ChangeInput) {
       return supabase.from('tasks').update({ completed_at }).eq('id', id).select('id')
     }
     case 'workouts': {
-      const [{ id, ended_at }] = entry.rows
-      return supabase.from('workouts').update({ ended_at }).eq('id', id).select('id')
+      const [{ id, ...cambio }] = entry.rows
+      return supabase.from('workouts').update(cambio).eq('id', id).select('id')
     }
   }
 }

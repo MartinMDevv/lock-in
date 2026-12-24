@@ -594,12 +594,19 @@ export function useWorkoutNote() {
   const userId = useUserId()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, notes }: { id: string; notes: string | null }) => {
-      const { error } = await supabase.from('workouts').update({ notes }).eq('id', id)
-      if (error) throw error
-    },
-    ...optimistic<Workout[], { id: string; notes: string | null }>(queryClient, workoutsKey(userId), (list, v) =>
-      list.map((w) => (w.id === v.id ? { ...w, notes: v.notes } : w)),
+    // Se escribe al terminar, muchas veces todavía sin señal: va a la cola (D41).
+    networkMode: 'always',
+    mutationFn: ({ workout, notes }: { workout: Workout; notes: string | null }) =>
+      submit({
+        table: 'workouts',
+        op: 'update',
+        rows: [{ id: workout.id, notes }],
+        drafts: [{ ...workout, notes }],
+      }),
+    ...optimistic<Workout[], { workout: Workout; notes: string | null }>(
+      queryClient,
+      workoutsKey(userId),
+      (list, { workout, notes }) => list.map((w) => (w.id === workout.id ? { ...w, notes } : w)),
     ),
   })
 }

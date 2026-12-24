@@ -70,6 +70,8 @@ describe('los cambios que esperan (D41)', () => {
     expect(describeEntry(cambio(null), plata)).toBe('Volver a dejar pendiente «Pagar la luz»')
     const fin: QueueEntry = { ...base, table: 'workouts', op: 'update', rows: [{ id: 'w', ended_at: 'x' }], drafts: [] }
     expect(describeEntry(fin, plata)).toBe('Terminar la sesión de gimnasio')
+    const nota: QueueEntry = { ...base, table: 'workouts', op: 'update', rows: [{ id: 'w', notes: 'Bien' }], drafts: [] }
+    expect(describeEntry(nota, plata)).toBe('Nota de la sesión de gimnasio')
   })
 
   it('si la fila ya no existe, lo explica', () => {

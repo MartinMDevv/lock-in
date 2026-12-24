@@ -30,7 +30,7 @@ export function statusText({
 /** Qué era, en palabras: lo justo para reconocerlo y volver a anotarlo si hace falta. */
 export function describeEntry(entry: QueueEntry, money: (minor: number) => string): string {
   if (entry.op === 'update') {
-    if (entry.table === 'workouts') return 'Terminar la sesión de gimnasio'
+    if (entry.table === 'workouts') return 'notes' in entry.rows[0] ? 'Nota de la sesión de gimnasio' : 'Terminar la sesión de gimnasio'
     const titulo = entry.drafts[0]?.title ?? ''
     return entry.rows[0].completed_at === null ? `Volver a dejar pendiente «${titulo}»` : `Completar «${titulo}»`
   }

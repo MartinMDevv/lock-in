@@ -5,7 +5,7 @@ import { QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 
 /**
- * Completar una tarea y terminar una sesión sin señal (D41), con los hooks y
+ * Completar una tarea, terminar una sesión y escribir su nota sin señal (D41), con los hooks y
  * la cola de verdad. Supabase es una base mínima en memoria: `sinRed` la corta.
  */
 type Fila = Record<string, unknown> & { id: string }
@@ -69,7 +69,7 @@ vi.mock('@/features/settings/profile', () => ({ useUserId: () => 'yo' }))
 const outbox = await import('@/lib/outbox')
 const { createQueryClient } = await import('@/lib/query-client')
 const { createTaskInput, useCreateTask, useDeleteTask, useSetTaskDone, useTasks } = await import('./tasks/tasks')
-const { useFinishWorkout, useStartWorkout, useWorkouts } = await import('./gym/gym')
+const { useFinishWorkout, useStartWorkout, useWorkoutNote, useWorkouts } = await import('./gym/gym')
 
 const tarea = { id: 't1', title: 'Leer', completed_at: null }
 
@@ -93,6 +93,7 @@ async function abrirApp() {
       sesiones: useWorkouts(),
       empezar: useStartWorkout(),
       terminar: useFinishWorkout(),
+      anotar: useWorkoutNote(),
     }),
     { wrapper },
   )
@@ -207,7 +208,7 @@ describe('completar una tarea sin señal', () => {
 })
 
 describe('terminar una sesión sin señal', () => {
-  it('se ve terminada al tiro y llega después de la sesión', async () => {
+  it('se ve terminada al tiro, y con su nota llega después de la sesión', async () => {
     const app = await abrirApp()
     await waitFor(() => expect(app.result.current.sesiones.data).toEqual([]))
     red(false)
@@ -217,13 +218,18 @@ describe('terminar una sesión sin señal', () => {
     if (!w) throw new Error('falta la sesión')
     await act(() => app.result.current.terminar.mutateAsync(w))
     await waitFor(() => expect(app.result.current.sesiones.data?.[0]?.ended_at).toEqual(expect.any(String)))
+    const terminada = app.result.current.sesiones.data?.[0]
+    if (!terminada) throw new Error('falta la sesión terminada')
+    await act(() => app.result.current.anotar.mutateAsync({ workout: terminada, notes: 'Bien' }))
+    await waitFor(() => expect(app.result.current.sesiones.data?.[0]?.notes).toBe('Bien'))
 
     app.unmount()
     outbox.closeOutbox()
     red(true)
     await abrirApp()
     await vacia()
-    expect(escrituras).toEqual(['insert workouts', 'update workouts'])
-    expect(base.workouts?.[0]?.ended_at).toEqual(expect.any(String))
+    expect(escrituras).toEqual(['insert workouts', 'update workouts', 'update workouts'])
+    // La nota no pisa la hora de término, ni al revés.
+    expect(base.workouts?.[0]).toMatchObject({ ended_at: expect.any(String), notes: 'Bien' })
   })
 })
