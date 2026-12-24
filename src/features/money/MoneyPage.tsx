@@ -7,7 +7,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { Menu } from '@/components/ui/Menu'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { showToast } from '@/components/ui/toast'
-import { balances, netOf, spendable, spentIn } from '@/core/money/balance'
+import { balances, envelopeAmount, netOf, spendable, spentIn } from '@/core/money/balance'
 import { capRatio, capStatus } from '@/core/money/cap'
 import { dayOf, daysBetween, startOfDayInstant, startOfMonth, startOfNextMonth } from '@/core/time/day'
 import { diaCorto, diaRelativo, formatAmount, formatMoney, horaDe } from '@/lib/format'
@@ -322,7 +322,7 @@ function TarjetaSobre({
   const esMeta = e.target_minor !== null
   // Un solo número grande: lo que se puede gastar. En una meta, lo juntado.
   const disponible = tope !== null ? spendable(balance, tope, spent) : Math.max(0, balance)
-  const numero = esMeta ? Math.max(0, balance) : disponible
+  const numero = envelopeAmount(e, balance, spent)
   const regla = tope !== null ? `${describeRule(e, prefs)} · tope ${formatMoney(tope, prefs)}` : describeRule(e, prefs)
   const estado = tope !== null ? capStatus(spent, tope) : null
   const dias = daysLeft === 1 ? '1 día' : `${daysLeft} días`

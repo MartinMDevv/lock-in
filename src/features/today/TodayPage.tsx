@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ProgressBar } from '@/components/ui/ProgressBar'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { tagVar } from '@/components/ui/tag-colors'
-import { balances, spentIn } from '@/core/money/balance'
+import { balances, envelopeAmount, spentIn } from '@/core/money/balance'
 import { capRatio, capStatus } from '@/core/money/cap'
 import { dayStatus, formatIn, occurrencesOn } from '@/core/schedule/day'
 import { estimateMinutes, streakCount, streakDays } from '@/core/gym/gym'
@@ -356,7 +356,9 @@ function Plata() {
             <li key={e.id} className="space-y-1">
               <div className="flex justify-between gap-2 text-body-sm">
                 <span className="truncate">{e.name}</span>
-                <span className="font-semibold tabular-nums">{formatMoney(saldos.get(e.id) ?? 0, prefs)}</span>
+                <span className="font-semibold tabular-nums">
+                  {formatMoney(envelopeAmount(e, saldos.get(e.id) ?? 0, gastado), prefs)}
+                </span>
               </div>
               {e.cap_amount !== null && e.cap_period === 'month' && (
                 <ProgressBar

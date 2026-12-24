@@ -76,6 +76,19 @@ export function spendable(balanceMinor: number, capMinor: number | null, spentMi
 }
 
 /**
+ * El número grande de un sobre, el mismo en Plata y en Hoy: lo que se puede
+ * gastar o, si es una meta, lo juntado. Solo cuenta el tope mensual.
+ */
+export function envelopeAmount(
+  envelope: { cap_amount: number | null; cap_period: string; target_minor: number | null },
+  balanceMinor: number,
+  spentMinor: number,
+): number {
+  const conTope = envelope.target_minor === null && envelope.cap_period === 'month'
+  return spendable(balanceMinor, conTope ? envelope.cap_amount : null, spentMinor)
+}
+
+/**
  * Cómo queda un sobre si se registra este gasto (Revisión F3 › 08). Es la
  * línea bajo los chips del gasto: neutra, en ámbar desde el 85 % del tope y
  * en rojo si el sobre queda negativo. No bloquea nada: a veces pasa y hay que
