@@ -27,6 +27,11 @@ jobs:
       - name: Escanear secretos y datos personales
         run: ./scripts/check-secrets.sh --all
 
+      # Un Postgres temporal con todas las migraciones: una cuenta no puede ver
+      # ni tocar nada de otra. No usa Supabase ni claves; tarda un segundo.
+      - name: Probar el aislamiento entre cuentas (RLS)
+        run: ./scripts/rls-ci.sh
+
       - uses: actions/setup-node@v5
         with:
           node-version: 22

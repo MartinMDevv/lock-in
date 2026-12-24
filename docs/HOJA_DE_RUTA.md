@@ -35,7 +35,7 @@ Dos reglas:
 | **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | ✅ cerrada por el autor el 23-dic-2026. No quedó anotado qué recortar |
 | **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | 🧪 caché guardada y cola con DLQ escritas y probadas en código (03-nov, D36); faltan las pruebas manuales en el teléfono |
 | **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | 🚧 todo escrito (8 y 9-dic): exportar, importar las cinco áreas con deshacer y la prueba de ida y vuelta; falta probarlo en el teléfono y medir el minuto |
-| **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | 🚧 RLS probada a mano, topes por cuenta y cabeceras; «Borrar mi cuenta» hecho (8-dic); falta la prueba en CI y los *Advisors* |
+| **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | 🚧 RLS probada a mano, topes por cuenta y cabeceras; «Borrar mi cuenta» hecho (8-dic); la prueba corre en el CI (24-dic); faltan los *Advisors* |
 | **F8 · Profundidad** | Lo que pida el uso real | 🚧 MCP y Ajustes › Atajos listos; Google Calendar y los dashboards por mes con su lógica en `core/`, faltan las pantallas y la parte de Google |
 | **F9 · Notificaciones** | Prueba de concepto | ⬜ opcional |
 | **F10 · Revisión** | Arquitectura y buenas prácticas revisadas | ⬜ |
@@ -277,7 +277,7 @@ minuto, y exportar e importar devuelve lo mismo.*
 *Termina cuando la prueba de RLS corre en CI y pasa, y una persona con dos
 cuentas no logra ver nada de la otra.*
 
-- [ ] 🚧 **Prueba automatizada de RLS** con dos cuentas de prueba, para **cada tabla**: leer, insertar con un `user_id` ajeno, editar y borrar lo de otro → todo debe fallar. 28-oct: escrita (`scripts/rls-check.sql`) y pasada a mano en producción; falta que corra en el CI contra un Supabase local.
+- [x] **Prueba automatizada de RLS** con dos cuentas de prueba, para **cada tabla**: leer, insertar con un `user_id` ajeno, editar y borrar lo de otro → todo debe fallar. 28-oct: escrita (`scripts/rls-check.sql`) y pasada a mano en producción; 24-dic: corre en el CI con `scripts/rls-ci.sh`, que arma un Postgres temporal con todas las migraciones (137 pruebas, 1 s) y no necesita Docker ni claves.
 - [x] Ninguna tabla sin RLS ni sin `grant` explícito: lo revisa el bloque 1 de `scripts/rls-check.sql`, que además falla si aparece una tabla nueva sin cubrir.
 - [ ] *Advisors* de Supabase en cero.
 - [x] *Site URL* fijado al dominio de Vercel y registro abierto solo por Google (D32, 28-oct-2026).
