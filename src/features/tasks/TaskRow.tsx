@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle } from '@/components/ui/List'
 import { ColorDot } from '@/components/ui/TagColor'
 import { showToast } from '@/components/ui/toast'
@@ -30,20 +30,35 @@ export function TaskRow({
 }) {
   const completar = useSetTaskDone()
   const [hecha, setHecha] = useState(false)
+  // Se desmarcó antes de que se cerrara la fila: no hay nada que completar.
+  const desmarcada = useRef(false)
 
   useEffect(() => {
     if (!hecha) return
-    const id = setTimeout(() => {
+    let pendiente = true
+    const terminar = () => {
+      if (!pendiente) return
+      pendiente = false
       completar.mutate({ task, done: true })
       showToast({
         text: `Completada: ${task.title}`,
         undo: () => completar.mutate({ task, done: false }),
       })
-    }, COLLAPSE_MS)
-    return () => clearTimeout(id)
+    }
+    const id = setTimeout(terminar, COLLAPSE_MS)
+    return () => {
+      clearTimeout(id)
+      // Si se cambia de pantalla antes de que la fila se cierre, se completa igual.
+      if (!desmarcada.current) terminar()
+    }
     // Solo al marcarla: la tarea y la mutación no cambian mientras tanto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hecha])
+
+  function marcar(valor: boolean) {
+    desmarcada.current = !valor
+    setHecha(valor)
+  }
 
   const atrasada = task.due_on !== null && task.due_on < today
   const meta = [
@@ -73,7 +88,7 @@ export function TaskRow({
       }`}
     >
       <div className="flex min-h-0 items-center gap-1 overflow-hidden pr-4">
-        <CheckCircle label={`Completar: ${task.title}`} checked={hecha} onChange={setHecha} />
+        <CheckCircle label={`Completar: ${task.title}`} checked={hecha} onChange={marcar} />
         <button
           type="button"
           onClick={() => onOpen(task)}
