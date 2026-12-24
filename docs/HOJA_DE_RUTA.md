@@ -33,7 +33,7 @@ Dos reglas:
 | **F2 · El diseño en el código** | La app se ve como el prototipo | ✅ cerrada el 31-oct-2026. Las animaciones no se desactivan (D35); falta solo mirar el tema claro en el teléfono |
 | **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | ✅ cerrada por el autor el 23-dic-2026, tras revisar el código y probar los cinco arreglos. Los 5 segundos los midió el autor, y se cumplen |
 | **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | ✅ cerrada por el autor el 23-dic-2026. No quedó anotado qué recortar |
-| **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | 🧪 caché guardada y cola con DLQ escritas y probadas en código (03-nov, D36); faltan las pruebas manuales en el teléfono |
+| **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | ✅ cerrada el 24-dic-2026: las 9 pruebas pasaron en el teléfono y lo enviado se revisó en la base (D36, D41). Queda como mejora evaluar Realtime |
 | **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | 🚧 todo escrito (8 y 9-dic): exportar, importar las cinco áreas con deshacer y la prueba de ida y vuelta; falta probarlo en el teléfono y medir el minuto |
 | **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | 🚧 RLS probada a mano, topes por cuenta y cabeceras; «Borrar mi cuenta» hecho (8-dic); la prueba corre en el CI (24-dic); faltan los *Advisors* |
 | **F8 · Profundidad** | Lo que pida el uso real | 🚧 MCP y Ajustes › Atajos listos; Google Calendar y los dashboards por mes con su lógica en `core/`, faltan las pantallas y la parte de Google |
@@ -252,11 +252,11 @@ una forma rápida de que se desinstale.
 
 *Termina cuando las cuatro pruebas manuales pasan en el teléfono real.*
 
-- [ ] 🧪 Persistir la caché de TanStack Query en IndexedDB: la app abre con los últimos datos sin señal. 03-nov: `lib/persist.ts`, una caché por cuenta, vence a los 7 días, se borra al cerrar sesión. 6 pruebas en `persist.test.ts`.
-- [ ] 🧪 Persistir las **creaciones** pendientes y reintentarlas al volver la señal, con el aviso «pendiente de sincronizar». Editar y borrar siguen pidiendo conexión (D24). 03-nov: la cola es un outbox en IndexedDB con DLQ visible «No se pudo guardar» (D36); gastos, tareas, sesiones y series; la hora la pone el teléfono. 29 pruebas en `core/sync`, 21 en `outbox.test.ts`, 11 de textos y una de punta a punta en `App.test.tsx`.
+- [x] Persistir la caché de TanStack Query en IndexedDB: la app abre con los últimos datos sin señal. 03-nov: `lib/persist.ts`, una caché por cuenta, vence a los 7 días, se borra al cerrar sesión. 6 pruebas en `persist.test.ts`.
+- [x] Persistir las **creaciones** pendientes y reintentarlas al volver la señal, con el aviso «pendiente de sincronizar». Editar y borrar siguen pidiendo conexión (D24). 03-nov: la cola es un outbox en IndexedDB con DLQ visible «No se pudo guardar» (D36); gastos, tareas, sesiones y series; la hora la pone el teléfono. 29 pruebas en `core/sync`, 21 en `outbox.test.ts`, 11 de textos y una de punta a punta en `App.test.tsx`.
 - [ ] Refrescar al volver a la pestaña; evaluar Supabase Realtime para que el computador vea al instante lo que se anotó en el teléfono.
 - [x] Pruebas manuales escritas, paso a paso: eran 7 y son 9 desde D41, en [`CORRER.md`](CORRER.md#6--probar-sin-conexión) (03-nov). Las cuatro originales más el orden sesión → series, borrar algo pendiente y el aviso al cerrar sesión.
-- [ ] Pasar las 9 pruebas manuales en el teléfono.
+- [x] Pasar las 9 pruebas manuales en el teléfono (24-dic-2026). En la base, cada cosa llegó una sola vez y con la hora en que se anotó.
 - [x] Completar una tarea o terminar una sesión sin señal va a la cola (24-dic, D41). Antes quedaba solo en memoria y se perdía al cerrar la app. Suma las pruebas manuales 8 y 9.
 
 ## F6 · Importar y exportar
