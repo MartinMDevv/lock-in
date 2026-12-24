@@ -34,7 +34,7 @@ const casos: Record<ImportArea, { fila: Record<string, string>; leer: (csv: Pars
 const areas: ImportArea[] = ['movements', 'tasks', 'schedule', 'routines', 'workouts']
 
 /** Los bytes del archivo, leídos en la codificación que no es. */
-const romper = (texto: string) => new TextDecoder('windows-1252').decode(new TextEncoder().encode(texto))
+const romper = (texto: string, como: string) => new TextDecoder(como).decode(new TextEncoder().encode(texto))
 
 describe('la plantilla de Importar', () => {
   it.each(areas)('%s: llena y vuelta a subir se lee igual, sana o con las tildes rotas', (area) => {
@@ -49,15 +49,22 @@ describe('la plantilla de Importar', () => {
     expect(sana.errors).toEqual([])
     expect(sana.rows).toHaveLength(1)
 
-    const rota = romper(archivo)
-    expect(rota.startsWith('ï»¿')).toBe(true)
-    // Los ids son nuevos en cada lectura: se compara el CSV leído y que entre sin errores.
-    expect(parseCsv(rota)).toEqual(parseCsv(archivo))
-    expect(leer(parseCsv(rota))).toMatchObject({ errors: [], rows: [expect.anything()] })
+    for (const como of ['windows-1252', 'gbk']) {
+      const rota = romper(archivo, como)
+      expect(rota).not.toBe(romper(archivo, 'utf-8'))
+      // Los ids son nuevos en cada lectura: se compara el CSV leído y que entre sin errores.
+      expect(parseCsv(rota)).toEqual(parseCsv(archivo))
+      expect(leer(parseCsv(rota))).toMatchObject({ errors: [], rows: [expect.anything()] })
+    }
+  })
+
+  it('si llegó dañado y no se puede reparar, lo dice y explica qué hacer', () => {
+    const r = casos.movements.leer(parseCsv('\uFFFDfecha,tipo,monto,sobre_origen,sobre_destino\n'))
+    expect(r.errors).toEqual([{ line: 1, message: expect.stringMatching(/se dañó.*\.zip/) }])
   })
 
   it.each(areas)('%s: vacía no da error, solo no trae filas', (area) => {
-    const r = casos[area].leer(parseCsv(romper(withBom(templateCsv(area), 'text/csv'))))
+    const r = casos[area].leer(parseCsv(romper(withBom(templateCsv(area), 'text/csv'), 'gbk')))
     expect(r).toMatchObject({ rows: [], errors: [] })
   })
 })

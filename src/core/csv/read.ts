@@ -12,7 +12,7 @@
  */
 import { startOfDayInstant } from '../time/day.ts'
 import type { ParsedCsv } from './parse.ts'
-import { uncell } from './parse.ts'
+import { looksBroken, uncell } from './parse.ts'
 import { MOVEMENTS_HEADER, TASKS_HEADER } from './format.ts'
 import type { MovementKind } from './format.ts'
 
@@ -135,6 +135,13 @@ export function columns(
   const faltan = required.filter((c) => !index.has(c))
   if (csv.header.length === 0) {
     out.errors.push({ line: 1, message: 'El archivo está vacío' })
+    return null
+  }
+  if (faltan.length > 0 && looksBroken(csv.header)) {
+    out.errors.push({
+      line: 1,
+      message: 'El archivo se dañó en el camino: otra app le cambió las letras al guardarlo. Pásalo de nuevo dentro de un .zip',
+    })
     return null
   }
   if (faltan.length > 0) {

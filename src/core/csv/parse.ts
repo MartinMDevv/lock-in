@@ -33,36 +33,74 @@ export function detectSeparator(text: string): Separator {
   return puntoYComa > comas ? ';' : ','
 }
 
-/** Así se ve el BOM de UTF-8 cuando alguien lo leyó como Latin-1. */
-const BROKEN_BOM = 'ï»¿'
+/**
+ * Cómo se ve el BOM de UTF-8 según con qué codificación lo leyó la otra app.
+ * GBK es la de los sistemas en chino, y también la usan apps de teléfonos de
+ * esas marcas aunque el teléfono esté en español (visto el 24-dic-2026).
+ */
+const BROKEN = [
+  { bom: 'ï»¿', encoding: 'windows-1252' },
+  { bom: '锘', encoding: 'gbk' },
+] as const
 
 /**
- * Arregla un archivo UTF-8 que una app leyó como Latin-1 (o Windows-1252) y
- * volvió a guardar, algo que pasa al mandarlo de un aparato a otro: «Café»
- * llega como «CafÃ©» y la primera columna deja de llamarse `fecha`.
+ * Arregla un archivo UTF-8 que una app leyó con otra codificación y volvió a
+ * guardar, algo que pasa al mandarlo de un aparato a otro: «Café» llega como
+ * «CafÃ©» o «Caf茅», y la primera columna deja de llamarse `fecha`.
  *
  * Solo actúa si el BOM llegó roto, que es la prueba de que pasó. Si algún
  * carácter no calza, devuelve el texto tal cual en vez de adivinar.
  */
 export function repairEncoding(text: string): string {
-  if (!text.startsWith(BROKEN_BOM)) return text
-  const byteOf = new Map<string, number>()
-  const latin = new TextDecoder('windows-1252')
-  for (let b = 0; b < 256; b++) {
-    byteOf.set(String.fromCharCode(b), b)
-    byteOf.set(latin.decode(Uint8Array.of(b)), b)
-  }
-  const bytes = new Uint8Array(text.length)
+  const roto = BROKEN.find((b) => text.startsWith(b.bom))
+  if (!roto) return text
+  const bytesOf = roto.encoding === 'gbk' ? gbkBytes() : windowsBytes()
+  const bytes: number[] = []
   for (let i = 0; i < text.length; i++) {
-    const b = byteOf.get(text.charAt(i))
+    const b = bytesOf.get(text.charAt(i))
     if (b === undefined) return text
-    bytes[i] = b
+    bytes.push(...b)
   }
   try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes))
   } catch {
     return text
   }
+}
+
+/** Si el archivo llegó con el inicio dañado y no se pudo reparar. */
+export const looksBroken = (header: readonly string[]) =>
+  BROKEN.some((b) => header[0]?.startsWith(b.bom)) || header[0]?.startsWith('\uFFFD') === true
+
+/** Qué byte dio cada carácter. Los de control quedan igual que en Latin-1. */
+function windowsBytes() {
+  const map = new Map<string, number[]>()
+  const decoder = new TextDecoder('windows-1252')
+  for (let b = 0; b < 256; b++) {
+    map.set(String.fromCharCode(b), [b])
+    map.set(decoder.decode(Uint8Array.of(b)), [b])
+  }
+  return map
+}
+
+/**
+ * Lo mismo para GBK, que usa dos bytes por carácter. El navegador sabe leerlo
+ * pero no escribirlo: se leen todos los pares de una vez y se da vuelta la
+ * tabla (24 mil, unos milisegundos, y solo si el archivo llegó roto).
+ */
+function gbkBytes() {
+  const map = new Map<string, number[]>()
+  for (let b = 0; b < 0x80; b++) map.set(String.fromCharCode(b), [b])
+  const pares: [number, number][] = []
+  for (let a = 0x81; a <= 0xfe; a++) {
+    for (let b = 0x40; b <= 0xfe; b++) if (b !== 0x7f) pares.push([a, b])
+  }
+  const leidos = new TextDecoder('gbk').decode(Uint8Array.from(pares.flatMap(([a, b]) => [a, b, 0x0a]))).split('\n')
+  pares.forEach((par, i) => {
+    const ch = leidos[i]
+    if (ch?.length === 1 && ch !== '\uFFFD' && !map.has(ch)) map.set(ch, par)
+  })
+  return map
 }
 
 export function parseCsv(input: string): ParsedCsv {

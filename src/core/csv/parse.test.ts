@@ -55,7 +55,7 @@ describe('uncell', () => {
   })
 })
 
-describe('repairEncoding: un UTF-8 que otra app leyó como Latin-1', () => {
+describe('repairEncoding: un UTF-8 que otra app leyó con otra codificación', () => {
   const sano = 'fecha,nota\r\n2026-11-04,Café Ñoquis Ánimo «ya» 🍝\r\n'
   const bytes = new TextEncoder().encode('\uFEFF' + sano)
 
@@ -66,6 +66,20 @@ describe('repairEncoding: un UTF-8 que otra app leyó como Latin-1', () => {
       expect(parseCsv(roto)).toEqual(parseCsv(sano))
       expect(parseCsv(roto).header).toEqual(['fecha', 'nota'])
     }
+  })
+
+  it('recupera también lo leído como GBK, con todas las letras del español', () => {
+    const letras = 'fecha,nota\n1,áéíóúüñÁÉÍÓÚÜÑ¿¡«»°ºª·\n2,Ñoquis 🍝 y café\n'
+    const roto = new TextDecoder('gbk').decode(new TextEncoder().encode('\uFEFF' + letras))
+    // Lo que se vio en el teléfono.
+    expect(roto.startsWith('锘縡echa,nota')).toBe(true)
+    expect(parseCsv(roto)).toEqual(parseCsv(letras))
+  })
+
+  it('GBK pierde algunos signos («…» al final de una línea): ahí no se inventa nada', () => {
+    const roto = new TextDecoder('gbk').decode(new TextEncoder().encode('\uFEFFfecha,nota\n1,Pan…\n'))
+    expect(roto).toContain('\uFFFD')
+    expect(repairEncoding(roto)).toBe(roto)
   })
 
   it('si no calza entero, deja el texto como venía en vez de adivinar', () => {
