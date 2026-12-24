@@ -34,8 +34,8 @@ Dos reglas:
 | **F3 · Una cosa útil por área** | Se puede vivir un día dentro de la app | ✅ cerrada por el autor el 23-dic-2026, tras revisar el código y probar los cinco arreglos. Los 5 segundos los midió el autor, y se cumplen |
 | **F4 · PWA y uso de prueba** | Instalada y usada dos semanas | ✅ cerrada por el autor el 23-dic-2026. No quedó anotado qué recortar |
 | **F5 · Sincronía y sin conexión** | Anotar sin señal sin duplicar nada | ✅ cerrada el 24-dic-2026: las 9 pruebas pasaron en el teléfono y lo enviado se revisó en la base (D36, D41). Queda como mejora evaluar Realtime |
-| **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | 🚧 todo escrito (8 y 9-dic): exportar, importar las cinco áreas con deshacer y la prueba de ida y vuelta; falta probarlo en el teléfono y medir el minuto |
-| **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | 🚧 RLS probada a mano, topes por cuenta y cabeceras; «Borrar mi cuenta» hecho (8-dic); la prueba corre en el CI (24-dic); faltan los *Advisors* |
+| **F6 · Importar y exportar** | Un mes de gastos desde un CSV en un minuto | ✅ cerrada el 24-dic-2026: exportar, importar las cinco áreas con deshacer, y la ida y vuelta. En el teléfono se probó con Plata: un mes de 43 movimientos entró en menos de un minuto y volvió igual |
+| **F7 · Seguridad** | Una cuenta no ve nada de otra, probado en CI | ✅ cerrada el 24-dic-2026: la prueba de RLS corre en el CI, los *Advisors* están en 0 errores y «Borrar mi cuenta» se probó con una segunda cuenta |
 | **F8 · Profundidad** | Lo que pida el uso real | 🚧 MCP y Ajustes › Atajos listos; Google Calendar y los dashboards por mes con su lógica en `core/`, faltan las pantallas y la parte de Google |
 | **F9 · Notificaciones** | Prueba de concepto | ⬜ opcional |
 | **F10 · Revisión** | Arquitectura y buenas prácticas revisadas | ⬜ |
@@ -266,10 +266,10 @@ minuto, y exportar e importar devuelve lo mismo.*
 
 - [x] [`FORMATO_CSV.md`](FORMATO_CSV.md): una plantilla por área (columnas, tipos, ejemplos) **y un texto listo para pedírselo a una IA** (8-dic, versión 1 en `core/csv/format.ts`).
 - [x] El lector de CSV en `core/`, puro y con pruebas (8-dic): `core/csv/parse.ts` (coma o punto y coma, comillas, BOM) y `core/csv/read.ts` (movimientos y tareas, un error en español por fila con su línea). Sin Zod: las reglas son por columna y los mensajes tenían que nombrar el dato. 9-dic: `core/csv/read-schedule.ts` (horario) y `core/csv/read-gym.ts` (rutinas y sesiones), con pruebas de ida y vuelta contra lo que exporta la app.
-- [x] Pantalla de importación (8-dic, **Ajustes › Importar**, movimientos y tareas): elegir área → subir → **vista previa** con errores → confirmar. Con un error no se guarda nada; si la base falla a la mitad, se borra lo que alcanzó a entrar. 9-dic: las cinco áreas (horario, rutinas y sesiones se suman). **Falta probarla en el teléfono.**
+- [x] Pantalla de importación (8-dic, **Ajustes › Importar**, movimientos y tareas): elegir área → subir → **vista previa** con errores → confirmar. Con un error no se guarda nada; si la base falla a la mitad, se borra lo que alcanzó a entrar. 9-dic: las cinco áreas (horario, rutinas y sesiones se suman). 24-dic: probada en el teléfono con Plata (un mes de 43 movimientos y un archivo con errores). Ahí apareció que, al pasar un CSV por WhatsApp entre el teléfono y el computador, llega reescrito en GBK (el JSON llega sano): la importación lo repara (`repairEncoding`).
 - [x] Deshacer una importación desde Ajustes: borra su fila de `imports` y, con ella, solo lo que trajo (8-dic, en la misma pantalla, con doble confirmación).
-- [x] Exportar por área en el mismo formato, más el JSON completo (D25). 8-dic: **Ajustes › Exportar** (`/settings/export`), los archivos se arman en el navegador con la sesión de la persona; cinco CSV (movimientos, tareas, horario, rutinas, sesiones) con BOM y el JSON de las 15 tablas. **Falta probarlo en el teléfono.**
-- [x] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales. 9-dic: `core/csv/roundtrip.test.ts`, las cinco áreas en el orden en que se importan (rutinas → horario → tareas → sesiones), comparando por nombre. Falta hacerla una vez a mano con la base de verdad.
+- [x] Exportar por área en el mismo formato, más el JSON completo (D25). 8-dic: **Ajustes › Exportar** (`/settings/export`), los archivos se arman en el navegador con la sesión de la persona; cinco CSV (movimientos, tareas, horario, rutinas, sesiones) con BOM y el JSON de las 15 tablas. 24-dic: probados en el teléfono el CSV de Plata y el JSON.
+- [x] Prueba de ida y vuelta: exportar → importar en una cuenta vacía → los datos son iguales. 9-dic: `core/csv/roundtrip.test.ts`, las cinco áreas en el orden en que se importan (rutinas → horario → tareas → sesiones), comparando por nombre. 24-dic: hecha a mano con Plata y la base de verdad; los 43 movimientos volvieron iguales, con sus tildes, comillas y emojis.
 
 ## F7 · Seguridad y protección de datos
 
@@ -277,15 +277,18 @@ minuto, y exportar e importar devuelve lo mismo.*
 *Termina cuando la prueba de RLS corre en CI y pasa, y una persona con dos
 cuentas no logra ver nada de la otra.*
 
-- [x] **Prueba automatizada de RLS** con dos cuentas de prueba, para **cada tabla**: leer, insertar con un `user_id` ajeno, editar y borrar lo de otro → todo debe fallar. 28-oct: escrita (`scripts/rls-check.sql`) y pasada a mano en producción; 24-dic: corre en el CI con `scripts/rls-ci.sh`, que arma un Postgres temporal con todas las migraciones (137 pruebas, 1 s) y no necesita Docker ni claves.
+- [x] **Prueba automatizada de RLS** con dos cuentas de prueba, para **cada tabla**: leer, insertar con un `user_id` ajeno, editar y borrar lo de otro → todo debe fallar. 28-oct: escrita (`scripts/rls-check.sql`) y pasada a mano en producción; 24-dic: corre en el CI con `scripts/rls-ci.sh`, que arma un Postgres temporal con todas las migraciones (1 s) y no necesita Docker ni claves. Son 173 pruebas desde que también revisa que `delete_my_account()` borre solo a quien la llama.
 - [x] Ninguna tabla sin RLS ni sin `grant` explícito: lo revisa el bloque 1 de `scripts/rls-check.sql`, que además falla si aparece una tabla nueva sin cubrir.
-- [ ] *Advisors* de Supabase en cero.
+- [x] *Advisors* de Supabase revisados (24-dic-2026): **0 errores**. Quedan 2 avisos de seguridad aceptados y 3 sugerencias de rendimiento.
+  - `delete_my_account()` es *security definer* y la puede llamar quien tiene sesión: es a propósito. No recibe parámetros, borra solo a quien la llama, y rechaza a una IA conectada y a quien no tiene sesión.
+  - *Leaked password protection* apagada: no aplica, se entra solo con Google y no hay claves (D32).
+  - Tres índices sin usar (`imports`, `movements`, `tasks`): se dejan. Con una sola cuenta y pocas filas Postgres no los necesita; se revisan cuando haya uso real.
 - [x] *Site URL* fijado al dominio de Vercel y registro abierto solo por Google (D32, 28-oct-2026).
 - [x] **Topes por cuenta**: con el registro abierto, que una sola cuenta no pueda llenar los 500 MB del plan. 28-oct: migración `topes_por_cuenta` escrita y probada en un Postgres temporal (tope exacto, sentencias de varias filas, dos inserts a la vez, RLS sigue mandando); el mensaje «Llegaste al límite de esta cuenta» está listo en `src/lib/row-cap.ts`, para engancharlo en cada formulario de crear (F3). Aplicada el mismo día: los 14 triggers en producción, la función sin `execute` para la API y `rls-check.sql` sigue en 127/127. Números y motivo en la regla 9 de `MODELO_DATOS.md`.
 - [x] Cabeceras de seguridad en `vercel.json`: CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` y anti-iframe (28-oct-2026, iguales a las de `docker/security-headers.conf`). Probado en producción: login con Google, Ajustes y guardar funcionan. Vercel agrega HSTS solo.
 - [x] La caché de una cuenta se borra al cerrar sesión o al entrar otra (28-oct, `AuthProvider` + 3 pruebas).
 - [x] `npm audit` sin vulnerabilidades altas. 8-dic: el bundle en 0 (`--omit=dev`); `npm audit fix` subió `cross-spawn` (crítica, solo Windows) y `terser`. Quedan 4 moderadas de desarrollo en `workbox-build` (ver F4).
-- [x] **Borrar mi cuenta** desde Ajustes, con **doble confirmación** (D30): primero se ofrece exportar y se avisa qué se pierde, después se escribe «BORRAR». 8-dic: migración 11 `borrar_mi_cuenta` (función `delete_my_account()`, borra solo a quien la llama; probada en un Postgres temporal con dos cuentas y aplicada el mismo día) y la pantalla `/settings/delete-account`, que después cierra la sesión y limpia el teléfono. **Falta probarlo con una cuenta de prueba real.**
+- [x] **Borrar mi cuenta** desde Ajustes, con **doble confirmación** (D30): primero se ofrece exportar y se avisa qué se pierde, después se escribe «BORRAR». 8-dic: migración 11 `borrar_mi_cuenta` (función `delete_my_account()`, borra solo a quien la llama; probada en un Postgres temporal con dos cuentas y aplicada el mismo día) y la pantalla `/settings/delete-account`, que después cierra la sesión y limpia el teléfono. 24-dic: probado en producción con una segunda cuenta; la del autor siguió intacta.
 - [x] Que un CSV no pueda colar fórmulas al exportarlo (`=`, `+`, `-`, `@` al inicio de una celda): salen con un apóstrofo adelante (`core/csv/csv.ts`, 8-dic). La importación tiene que quitarlo.
 
 ## F8 · Profundidad, según el uso
@@ -383,6 +386,7 @@ la PWA y la usa sin preguntar nada, y el servicio cumple la ley de datos
 personales.*
 
 - [ ] **Política de privacidad y términos de uso**, en la app y enlazados en la pantalla de consentimiento de Google. Exigidos por la Ley 21.719 y por Google para publicar. 9-dic: borrador en [`PRIVACIDAD.md`](PRIVACIDAD.md), con los campos que faltan entre corchetes (responsable, correo, región de Supabase, retención de respaldos). Falta que el autor lo revise y llevarlo a una ruta pública de la app.
+- [ ] **Revisar quién puede entrar hoy** (Google Auth Platform › Público): el 24-dic entró una segunda cuenta sin que el autor la agregara a los usuarios de prueba. Puede que ya estuviera en la lista, que la app esté publicada o que Google no aplique la lista a un inicio de sesión básico.
 - [ ] **Rotar el secreto de Google** (el del 28-oct quedó expuesto) y **publicar la app** en Google Cloud: sale del modo Prueba y entra cualquier cuenta.
 - [ ] Repetir el login con la **PWA instalada** en Android y con las dos apps de F10b.
 - [ ] Pasar la app de la prueba cerrada a **producción** en la Play Store y subir los instaladores del PC a GitHub Releases.
