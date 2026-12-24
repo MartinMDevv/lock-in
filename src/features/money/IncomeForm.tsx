@@ -40,7 +40,10 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
     )
   }
 
-  if (!viendoReparto) {
+  // Sin los movimientos no se sabe qué recibió ya cada fijo este mes, y se le daría de nuevo.
+  const listo = sobres.data !== undefined && movimientos.data !== undefined
+
+  if (!viendoReparto || !listo) {
     return (
       <div className="space-y-4">
         <AmountPad value={monto} decimals={prefs.currency_decimals} onChange={cambiarMonto} label="Monto del ingreso" />
@@ -57,11 +60,25 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={monto <= 0}
+          disabled={monto <= 0 || !listo}
           onClick={() => setViendoReparto(true)}
         >
           Ver reparto
         </Button>
+        {!listo &&
+          (sobres.isError || movimientos.isError ? (
+            <div role="alert" className="flex items-center justify-between gap-3 text-body-sm text-ink-muted">
+              No pudimos cargar tus sobres.
+              <Button
+                variant="ghost"
+                onClick={() => void Promise.all([sobres.refetch(), movimientos.refetch()])}
+              >
+                Reintentar
+              </Button>
+            </div>
+          ) : (
+            <p className="text-caption text-ink-faint">Cargando tus sobres…</p>
+          ))}
       </div>
     )
   }
@@ -82,9 +99,11 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
     })),
     yaRecibido,
   )
+  const repartido = monto - reparto.unallocatedMinor
   const recibe = new Map(reparto.allocations.map((a) => [a.envelopeId, a.amountMinor]))
 
   function confirmar() {
+    if (repartido === 0) return
     const lote = newId()
     const nota = origen.trim() === '' ? null : origen.trim()
     const filas = reparto.allocations.map((a) => ({
@@ -99,7 +118,7 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
     agregar.mutate(filas)
     onDone()
     showToast({
-      text: `Ingreso de ${formatMoney(monto, prefs)} repartido`,
+      text: `Ingreso de ${formatMoney(repartido, prefs)} repartido`,
       undo: () => borrar.mutate(filas.map((f) => f.id)),
     })
   }
@@ -119,8 +138,9 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
       )}
       {reparto.unallocatedMinor > 0 && (
         <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-body-sm text-warning">
-          Sobran {formatMoney(reparto.unallocatedMinor, prefs)} y ningún sobre recibe «lo que sobre». Quedarán sin
-          repartir: agrega un sobre así en Plata.
+          {repartido === 0
+            ? 'Ningún sobre puede recibir este ingreso: los fijos ya están completos este mes. Para guardarlo, agrega en Plata un sobre que reciba «lo que sobre».'
+            : `Sobran ${formatMoney(reparto.unallocatedMinor, prefs)} y ningún sobre recibe «lo que sobre». Esa parte no se guardará: para incluirla, agrega un sobre así en Plata.`}
         </p>
       )}
 
@@ -156,7 +176,7 @@ export function IncomeForm({ onDone }: { onDone: () => void }) {
         <Button variant="secondary" className="flex-1" onClick={() => setViendoReparto(false)}>
           Cambiar monto
         </Button>
-        <Button variant="primary" className="flex-1" onClick={confirmar}>
+        <Button variant="primary" className="flex-1" disabled={repartido === 0} onClick={confirmar}>
           {reparto.shortfallMinor > 0 ? 'Confirmar igual' : 'Confirmar'}
         </Button>
       </div>
